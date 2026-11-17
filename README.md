@@ -1,7 +1,6 @@
-# AMMM Course Project – Machine ON/OFF Scheduling
-
+# Machine ON/OFF Scheduling
 Group: Nuria Rodríguez Pardo, Sarah Marcos, Alejandra Traveria Martí
-Course: AMMM, MIRI – FIB/UPC, 2026/2027 Q1
+AMMM Course Project, MIRI - FIB, 2026/2027 Q1
 
 ## Problem
 A machine is scheduled over N periods. Each ON run must last between L and U
