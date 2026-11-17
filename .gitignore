@@ -4,3 +4,6 @@ __pycache__/
 *.log
 out.*.txt
 .DS_Store
+opl/AMMM-project/
+.metadata/
+instances/test_*
