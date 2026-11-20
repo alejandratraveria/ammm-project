@@ -25,7 +25,9 @@ dvar boolean s[1..N];
 execute {
 
 //>>>>>>>>>>>>>>>>
-
+    cplex.tilim = 1800;
+    cplex.workmem = 2048;
+    cplex.nodefileind = 3;
 //<<<<<<<<<<<<<<<<
 }
 
@@ -64,7 +66,7 @@ subject to {
 execute {
 
 //>>>>>>>>>>>>>>>>
-
+    writeln("STATUS: ", cplex.getCplexStatus(), " GAP: ", cplex.getMIPRelativeGap());
     var start = 0;
     for (var i = 1; i <= N; i++) {
         if (x[i] > 0.5) {
