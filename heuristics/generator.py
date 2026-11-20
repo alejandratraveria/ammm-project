@@ -19,7 +19,7 @@ def ref_profit(N: int, L: int, U: int, P: list[int]) -> int:
         start = start + U + 1
     return total
 
-def generate(N: int, seed: int, correlated: bool = False) -> Instance:
+def generate(N: int, seed: int, correlated: bool = False, strong: int | None = None) -> Instance:
     rng = random.Random(seed)
 
     L = min(rng.randint(*L_RANGE), N)
@@ -27,7 +27,9 @@ def generate(N: int, seed: int, correlated: bool = False) -> Instance:
 
     P = [rng.randint(*VALUE_RANGE) for _ in range(N)]
 
-    if correlated:
+    if strong is not None:
+        E = [p + strong for p in P]
+    elif correlated:
         E = [max(1, p + rng.randint(-NOISE, NOISE)) for p in P]
     else:
         E = [rng.randint(*VALUE_RANGE) for _ in range(N)]
@@ -51,11 +53,19 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Random instance generator")
     parser.add_argument("N", type=int, help="number of periods")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--correlated", action="store_true",
-                        help="make E close to P (harder instances)")
+
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--correlated", action="store_true",
+                       help="E = P + random noise (harder instances)")
+    group.add_argument("--strong", type=int, default=None, metavar="K",
+                       help="E = P + K, strongly correlated (hardest instances)")
+
     parser.add_argument("-o", "--output", required=True, help="output .dat file")
     args = parser.parse_args()
 
-    inst = generate(args.N, args.seed, args.correlated)
+    if args.strong is not None and args.strong < 0:
+        parser.error("K must be >= 0")
+
+    inst = generate(args.N, args.seed, args.correlated, args.strong)
     write_data(inst, args.output)
     print(f"Generated instance with N={inst.N}, L={inst.L}, U={inst.U}, T={inst.T}")
