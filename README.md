@@ -31,16 +31,61 @@ checker.py           official checker
 ```
 oplrun opl/project.mod instances/project.1.dat
 ```
-The solution lines (`a b`) are printed after `OBJECTIVE:`.
+After `OBJECTIVE:`, the model prints `STATUS: <code> GAP: <gap>` followed by the
+solution lines (`a b`). Status 1/101/102 = optimal, 11 = time limit reached.
+
+CPLEX settings (first `execute` block of `project.mod`):
+- `threads = 1` (fair comparison with single-threaded heuristics, machine-independent)
+- `tilim = 1800` (30 min time limit)
+- `workmem = 2048`, `nodefileind = 3` (search tree goes to disk above 2 GB)
+- default relative MIP gap tolerance (10^-4)
 
 ### Heuristics *(to do)*
 ```
 python3 heuristics/main.py <instance.dat> --algo {greedy,ls,grasp} [--alpha A] [--time S] [--seed K] -o <out.sol>
 ```
 
-### Instance generator *(to do)*
+### Instance generator
+```
+python3 heuristics/generator.py N [--seed S] [--correlated | --strong K] -o <out.dat>
+```
+- `L` ∈ [2, 6], `U` = L + [2, 10], `P_i` ∈ [1, 20]
+- `E_i`: independent in [1, 20] (default), `P_i` ± 5 (`--correlated`),
+  or `P_i + K` (`--strong K`, strongly correlated → hard for CPLEX)
+- `T = ρ · P_ref`, ρ ∈ [0.3, 0.7], where `P_ref` is the profit of the always-feasible
+  schedule "ON × U, OFF × 1, …" → every instance is **feasible by construction**
+- Same `N` and `--seed` always produce the same file.
 
-### Experiments *(to do)*
+### Experiments - CPLEX
+
+**Scalable family** (independent E, CPLEX time grows with N, 1–30 min):
+```
+for N in 100000 150000 200000 300000 400000; do
+  for S in 1 2 3; do
+    python3 heuristics/generator.py $N --seed $S -o instances/gen_N${N}_s${S}_ind.dat
+  done
+done
+python3 heuristics/run_cplex.py instances/gen_N*_ind.dat --csv results/cplex_scalable.csv
+```
+
+**Hard family** (strongly correlated, CPLEX often cannot prove optimality in 30 min):
+```
+for N in 250 500 750 1000 1500 2000; do
+  for S in 1 2 3; do
+    python3 heuristics/generator.py $N --seed $S --strong 10 -o instances/gen_N${N}_s${S}_k10.dat
+  done
+done
+python3 heuristics/run_cplex.py instances/gen_N*_k10.dat --csv results/cplex_hard.csv
+```
+
+`run_cplex.py` runs `oplrun` on each instance, writes `solutions/cplex/<name>.sol`
+(and the full log as `.log`), runs `checker.py`, and appends a row to the CSV:
+`instance, N, L, U, T, status, optimal, objective, gap, cplex_time, ticks, wall_time, checker_ok`.
+Use `--oplrun <path>` if `oplrun` is not in the PATH.
+
+Machine: <CPU>, 18 GB RAM, CPLEX 22.2, Python 3.x.
+
+### Experiments - Heuristics *(to do)*
 
 ### Checking solutions
 ```

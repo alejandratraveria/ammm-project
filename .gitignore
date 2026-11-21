@@ -7,3 +7,8 @@ out.*.txt
 opl/AMMM-project/
 .metadata/
 instances/test_*
+results/test_*
+results/old_*
+solutions/test/
+solutions/cplex/test_*
+
