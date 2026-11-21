@@ -14,7 +14,7 @@ CHECKER = REPO / "checker.py"
 
 OPTIMAL = {1, 101, 102}                            
 FIELDS = ["instance", "N", "L", "U", "T", "status", "optimal", "objective",
-          "gap", "cplex_time", "wall_time", "checker_ok"]
+          "gap", "cplex_time", "ticks", "wall_time", "checker_ok"]
 
 
 def run_oplrun(oplrun: str, mod: str, dat: str) -> tuple[str, float]:
@@ -35,8 +35,9 @@ def parse_output(out: str) -> dict:
     status = int(m.group(1)) if m else None
     gap = float(m.group(2)) if m else None
 
-    m = re.search(r'Total \(root\+branch&cut\)\s*=\s*([\d.]+)', out)
+    m = re.search(r'Total \(root\+branch&cut\)\s*=\s*([\d.]+) sec\. \(([\d.]+) ticks\)', out)
     cplex_time = float(m.group(1)) if m else None
+    ticks = float(m.group(2)) if m else None 
 
     runs = []
     for line in out.splitlines():
@@ -45,7 +46,7 @@ def parse_output(out: str) -> dict:
             runs.append((int(m.group(1)), int(m.group(2))))
 
     return {"objective": objective, "status": status, "gap": gap,
-            "cplex_time": cplex_time, "runs": runs}
+            "cplex_time": cplex_time, "ticks": ticks, "runs": runs}
 
 
 def run_checker(dat: str, sol: str) -> bool:
@@ -99,7 +100,7 @@ if __name__ == "__main__":
             "instance": name, "N": inst.N, "L": inst.L, "U": inst.U, "T": inst.T,
             "status": r["status"], "optimal": r["status"] in OPTIMAL,
             "objective": r["objective"], "gap": r["gap"],
-            "cplex_time": r["cplex_time"], "wall_time": round(wall, 2),
+            "cplex_time": r["cplex_time"], "ticks": r["ticks"], "wall_time": round(wall, 2),
             "checker_ok": ok,
         }
         append_row(csv_path, row)

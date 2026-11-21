@@ -25,6 +25,7 @@ dvar boolean s[1..N];
 execute {
 
 //>>>>>>>>>>>>>>>>
+    cplex.threads = 1;
     cplex.tilim = 1800;
     cplex.workmem = 2048;
     cplex.nodefileind = 3;
