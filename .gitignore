@@ -11,4 +11,9 @@ results/test_*
 results/old_*
 solutions/test/
 solutions/cplex/test_*
-
+report/*.aux
+report/*.out
+report/*.toc
+report/*.synctex.gz
+report/*.fdb_latexmk
+report/*.fls

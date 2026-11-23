@@ -1,0 +1,189 @@
+\documentclass[11pt,a4paper]{article}
+
+% Essential packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[section]{placeins}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\graphicspath{{figures/}}
+
+% Fonts for headings (sans) and code (mono); the body keeps the default serif
+\usepackage[scaled=0.95]{sourcesanspro}
+\usepackage[varqu,scaled=0.92]{zi4}
+
+% Palette
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{ink}{HTML}{222222}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{rulegray}{HTML}{D1D5DB}
+\definecolor{codebg}{HTML}{F5F6F8}
+\definecolor{tint}{HTML}{EEF3F8}
+
+\usepackage[colorlinks=true, linktoc=page, linkcolor=accent, urlcolor=accent, citecolor=accent]{hyperref}
+
+% Headings
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\thesection\enspace}{0pt}{}[\vspace{3pt}{\color{rulegray}\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{2.5em}{1.2em}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{accent}}{\thesubsection\enspace}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1.6em}{0.6em}
+\usepackage{needspace}
+\usepackage{titletoc}
+\titlecontents{section}[1.5em]{\addvspace{4pt}}{\contentslabel{1.5em}}{\hspace*{-1.5em}}{\hspace{0.5em}{\color{rulegray}\titlerule*[0.7em]{.}}\hspace{0.5em}\contentspage}
+\titlecontents{subsection}[3.8em]{}{\contentslabel{2.3em}}{\hspace*{-2.3em}}{\hspace{0.5em}{\color{rulegray}\titlerule*[0.7em]{.}}\hspace{0.5em}\contentspage}
+\newcommand{\para}[1]{{\sffamily\bfseries\color{accent}#1}\enspace}
+\newcommand{\todo}[1]{{\color{red}\sffamily [TODO: #1]}}
+
+% Lists, tables, captions
+\setlist{itemsep=5pt, topsep=6pt, parsep=0pt}
+\setlist[itemize]{label={\color{accent}\small\textbullet}}
+\arrayrulecolor{rulegray}
+\renewcommand{\arraystretch}{1.25}
+\captionsetup{font=small, labelfont={sf,bf,color=accent}, textfont={color=ink}, labelsep=period, skip=8pt}
+\captionsetup[sub]{font=footnotesize, labelfont={sf,color=muted}, skip=4pt}
+
+% Highlighted results
+\newtcolorbox{keyresult}{enhanced, breakable, colback=tint, colframe=tint, boxrule=0pt,
+    sharp corners, left=10pt, right=10pt, top=6pt, bottom=6pt,
+    borderline west={2.5pt}{0pt}{accent}, before skip=14pt, after skip=14pt}
+
+% Header and footer
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}Course Project \,\textperiodcentered\, Machine ON/OFF Scheduling}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}AMMM}
+\fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{rulegray}\hrule height \headrulewidth width \headwidth}}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+
+% Float placement
+\renewcommand{\topfraction}{0.8}
+\renewcommand{\bottomfraction}{0.5}
+\renewcommand{\textfraction}{0.15}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{topnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\floatsep}{20pt plus 4pt minus 2pt}
+\setlength{\textfloatsep}{24pt plus 4pt minus 4pt}
+\setlength{\intextsep}{20pt plus 4pt minus 2pt}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{24pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+
+\begin{document}
+\pagenumbering{Roman}
+
+% Cover Page
+\begin{titlepage}
+    \centering
+    \vspace*{3mm}
+    \includegraphics[scale=0.3]{logo-upc.png}
+    \par
+    \vspace{15mm}
+    \huge \textbf{Course Project:\\ Machine ON/OFF Scheduling}\\
+    \vspace{10mm}
+    {\Large \textbf{AMMM}} \\
+    \vspace{30mm}
+
+    {\Large \textbf{Group Members:}} \\
+    \vspace{5mm}
+    {\Large Nuria Rodríguez Pardo} \\
+    {\Large Sarah Marcos} \\
+    {\Large Alejandra Traveria Martí} \\
+
+    \vspace{15mm}
+    {\large \textbf{Academic Course:} 2026/2027 Q1} \\
+    {\large \textbf{Date:} 2026-12-08} \\
+    \vspace{40mm}
+    {\Large \textbf{Facultat d'Informàtica de Barcelona (FIB)}} \\
+    {\Large \textbf{Universitat Politècnica de Catalunya (UPC)}} \\
+\end{titlepage}
+
+\newpage
+\pagenumbering{arabic}
+\renewcommand{\normalsize}{%
+    \fontsize{10.5}{15}\selectfont
+    \setlength{\abovedisplayskip}{10pt plus 2pt minus 4pt}%
+    \setlength{\belowdisplayskip}{10pt plus 2pt minus 4pt}}
+\normalsize
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8em plus 0.2em}
+
+{\setlength{\parskip}{2pt}\tableofcontents}
+\newpage
+
+% ============================================================
+\section{Introduction and problem statement}
+\label{sec:problem}
+\todo{Alejandra: informal description + formal statement}
+
+% ============================================================
+\section{Integer linear programming model}
+\label{sec:ilp}
+\todo{Alejandra: parameters, variables, objective, constraints, remarks on efficiency}
+
+% ============================================================
+\section{Meta-heuristics}
+\label{sec:heuristics}
+
+\subsection{Solution representation}
+\todo{Sarah: list of runs, validity rules, prefix sums}
+
+\subsection{Greedy constructive algorithm}
+\todo{Sarah: greedy cost function q(c) + pseudocode}
+
+\subsection{Local search}
+\todo{Sarah: neighbourhoods, first/best improvement + pseudocode}
+
+\subsection{GRASP}
+\todo{Nuria: RCL equation + pseudocode}
+
+% ============================================================
+\section{Instance generation}
+\label{sec:instances}
+\todo{Alejandra: generator, feasibility by construction, two families}
+
+% ============================================================
+\section{Experimental setup}
+\label{sec:setup}
+\todo{Alejandra: machine, CPLEX settings, time limits, checker}
+
+% ============================================================
+\section{Parameter tuning}
+\label{sec:tuning}
+\todo{Nuria: tuning of alpha}
+
+% ============================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{CPLEX}
+\todo{Alejandra: scalable and hard families}
+
+\subsection{CPLEX vs.\ meta-heuristics}
+\todo{Group: time and quality as a function of N}
+
+% ============================================================
+\section{Conclusions}
+\label{sec:conclusions}
+\todo{Group}
+
+\end{document}
