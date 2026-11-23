@@ -133,13 +133,131 @@
 % ============================================================
 \section{Introduction and problem statement}
 \label{sec:problem}
-\todo{Alejandra: informal description + formal statement}
+
+A manufacturing plant operates a high-precision machine over a planning horizon of $N$ discrete time periods. In each period the machine is either \emph{ON} (production) or \emph{OFF} (maintenance). Running the machine in period $i$ consumes an amount of energy $E_i$ and yields a profit $P_i$. The plant must reach a minimum total profit $T$ while, for economic and sustainability reasons, the total energy consumption should be as small as possible.
+
+The machine must obey two rules on its continuous running time:
+\begin{itemize}
+    \item \textbf{Minimum run length.} Once switched ON, it must stay ON for at least $L$ consecutive periods, to avoid premature wear due to frequent start-up and cool-down cycles.
+    \item \textbf{Maximum run length.} It cannot stay ON for more than $U$ consecutive periods, to avoid overheating.
+\end{itemize}
+The machine is OFF before period 1 and right after period $N$.
+
+\subsection*{Formal statement}
+
+\para{Input.} Integers $N, L, U, T$ with $1 \le L \le U \le N$ and $T \ge 0$, and integer vectors $E, P \in \mathbb{Z}_{\ge 0}^{N}$.
+
+\para{Solution.} A schedule $x \in \{0,1\}^N$, where $x_i = 1$ if and only if the machine is ON in period $i$. With the boundary conditions $x_0 = x_{N+1} = 0$, a \emph{run} is a maximal interval $[a, b] \subseteq \{1, \dots, N\}$ with $x_a = \dots = x_b = 1$ (so $x_{a-1} = x_{b+1} = 0$).
+
+\para{Constraints.} A schedule is feasible if
+\begin{enumerate}
+    \item Every run $[a, b]$ satisfies $L \le b - a + 1 \le U$, and
+    \item $\sum_{i=1}^{N} P_i\, x_i \ge T$.
+\end{enumerate}
+
+\para{Objective.} Minimize the total energy $\sum_{i=1}^{N} E_i\, x_i$.
+
+A solution is reported as the list of its runs, one pair \texttt{a b} per line.
+
+\begin{keyresult}
+\para{Example.} For $N = 6$, $L = 2$, $U = 5$, $T = 14$, $P = (1, 9, 1, 3, 4, 5)$ and $E = (1, 2, 2, 3, 3, 3)$, the optimal schedule keeps the machine ON from period 1 to 4: one run of length $4 \in [2, 5]$, profit $14 \ge T$ and energy $8$. Keeping the machine always ON is not allowed ($6 > U$), and always OFF does not reach $T$.
+\end{keyresult}
+
+\para{Complexity.} The problem is NP-hard. The minimization knapsack problem (choose items of minimum total cost whose total value is at least $T$) is a special case: place each item in an odd period, with its value as $P_i$ and its cost as $E_i$, set $P_i = E_i = 0$ in the even periods, and take $L = U = 1$. Every run then has length one, and any subset of odd periods is a feasible schedule. This justifies, besides the exact ILP approach of Section~\ref{sec:ilp}, the use of the meta-heuristics of Section~\ref{sec:heuristics} for large instances.
 
 % ============================================================
 \section{Integer linear programming model}
 \label{sec:ilp}
-\todo{Alejandra: parameters, variables, objective, constraints, remarks on efficiency}
 
+The parameters $N, L, U, T, E_i, P_i$ are those of Section~\ref{sec:problem}. 
+
+\subsection*{Choice of variables}
+
+The natural decision of the problem is whether the machine is ON or OFF in each period, so we introduce
+\[
+    x_i \in \{0,1\}, \qquad x_i = 1 \iff \text{the machine is ON in period } i, \qquad i = 1, \dots, N.
+\]
+With these variables the objective and the profit requirement are immediately linear, the energy consumed is $\sum_i E_i x_i$ and the profit obtained is $\sum_i P_i x_i$. The difficulty of the problem lies entirely in the run-length rules, which do not talk about single periods but about \emph{consecutive} ones.
+
+The two rules are not equally easy to express with $x$ alone. Whether a run is too long can be decided by looking at the schedule alone, a run is longer than $U$ if and only if some $U+1$ consecutive periods are all ON. Whether a run is too short, however, depends on \emph{where the run started}. A period that is ON does not require its successors to be ON if its run started long ago, but it does if the run has just started. Since the start of a run is exactly the information we are missing, we add a second family of variables:
+\[
+    s_i \in \{0,1\}, \qquad s_i = 1 \iff \text{a run starts in period } i \;\; (x_{i-1} = 0 \text{ and } x_i = 1), \qquad i = 1, \dots, N.
+\]
+The boundary condition ``OFF before period 1'' is modeled by the constant $x_0 = 0$. We do not need variables for the \emph{end} of a run: as shown below, the maximum length is handled with $x$ alone, and the minimum length only needs the starts.
+
+\subsection*{Objective function}
+\begin{equation}
+    \min \; \sum_{i=1}^{N} E_i\, x_i
+    \label{eq:obj}
+\end{equation}
+
+\subsection*{Constraints}
+
+\para{Linking $s$ to $x$.} A run starts in period $i$ exactly when $x_i - x_{i-1} = 1$. We impose
+\begin{equation}
+    s_i \ge x_i - x_{i-1} \qquad i = 1, \dots, N \quad (x_0 = 0).
+    \label{eq:start}
+\end{equation}
+In the four possible cases of $(x_{i-1}, x_i)$, the right-hand side is $1$ only for $(0, 1)$, which forces $s_i = 1$. In the other cases it is $0$ or $-1$ and the constraint is not binding. Because $x_0 = 0$, a run that starts in period 1 is also detected. Note that we only bound $s$ from \emph{below}. We discuss below why upper bounds such as $s_i \le x_i$ are not needed.
+
+\para{Minimum run length.} The rule says: if a run starts in period $a$, the machine must be ON in periods $a, a+1, \dots, a+L-1$. The most direct translation is one constraint per start and per period of its window, $x_j \ge s_a$ for $j = a, \dots, a+L-1$, which gives about $N L$ constraints. We can do better by looking at the rule from the point of view of a single period $i$: the starts that force $i$ to be ON are exactly those in the window $\{i-L+1, \dots, i\}$. Moreover, in a feasible schedule two starts are always more than $L$ periods apart (a run of length at least $L$ plus at least one OFF period), so at most one of these starts can be active. Therefore all of them can be added up in a single constraint per period:
+\begin{equation}
+    \sum_{k=\max(1,\, i-L+1)}^{i} s_k \le x_i \qquad i = 1, \dots, N.
+    \label{eq:minrun}
+\end{equation}
+If a run starts in $a$, the window of every period $i \in \{a, \dots, a+L-1\}$ contains $a$, so all these periods must be ON. If the run ended too early, in a period $b < a + L - 1$, then the constraint for $i = b+1$ would read $1 \le x_{b+1} = 0$, which is infeasible. This formulation uses only $N$ constraints, and Section~\ref{sec:ilp-remarks} explains why it is also stronger than the alternatives.
+
+\para{OFF after period $N$.} Constraint \eqref{eq:minrun} only exists for periods $i \le N$. A run starting in the last $L-1$ periods would therefore never be checked beyond the horizon: for instance, with $L = 3$ a run could start in period $N$ and last a single period. Since the machine must be OFF after $N$, such starts are forbidden explicitly:
+\begin{equation}
+    s_i = 0 \qquad i = N-L+2, \dots, N.
+    \label{eq:end}
+\end{equation}
+Together with \eqref{eq:start}, this prevents the machine from being switched ON in these periods, so the last run also has length at least $L$. For $L = 1$ the index set is empty and the constraint disappears.
+
+\para{Maximum run length.} As observed above, a run is longer than $U$ if and only if some $U+1$ consecutive periods are all ON. We therefore require every window of $U+1$ periods to contain at least one OFF period:
+\begin{equation}
+    \sum_{j=i}^{i+U} x_j \le U \qquad i = 1, \dots, N-U.
+    \label{eq:maxrun}
+\end{equation}
+A run of length greater than $U$ would contain a window with $U+1$ ON periods, violating \eqref{eq:maxrun}. Conversely, if all runs have length at most $U$, every window of $U+1$ periods contains an OFF period. The boundary condition after period $N$ needs no special treatment here: a run ending in period $N$ is checked by the last window $\{N-U, \dots, N\}$, and if $U = N$ there are no windows at all, which is correct because no run can be longer than the horizon.
+
+\para{Minimum profit.}
+\begin{equation}
+    \sum_{i=1}^{N} P_i\, x_i \ge T.
+    \label{eq:profit}
+\end{equation}
+
+\para{Domains.} $x_i, s_i \in \{0,1\}$ for $i = 1, \dots, N$. The model has $2N$ binary variables and at most $3N + 1$ constraints.
+
+\subsection{Remarks on the formulation}
+\label{sec:ilp-remarks}
+
+\para{Why $s$ needs no upper bounds.} Constraint \eqref{eq:start} forces $s_i = 1$ at every real start, but it does not prevent $s_i = 1$ where no run starts (a ``phantom'' start). It is natural to ask whether the constraints $s_i \le x_i$ and $s_i \le 1 - x_{i-1}$ should be added to define $s$ exactly. They are not needed, for the following reasons.
+\begin{itemize}
+    \item $s_i \le x_i$ is already implied by \eqref{eq:minrun}, because the window of period $i$ contains $s_i$ itself.
+    \item A phantom start can only make the model \emph{more} restrictive, never less. Constraints \eqref{eq:minrun} and \eqref{eq:end} are upper bounds on $s$, so setting some $s_i$ to 1 can only tighten them. The real starts are always forced by \eqref{eq:start}, so for any feasible $(x, s)$, the schedule $x$ satisfies all the run-length rules.
+    \item No valid schedule is lost: for every valid $x$, the exact values $s_i = \max(0, x_i - x_{i-1})$ satisfy all constraints.
+\end{itemize}
+Hence the set of schedules $x$ accepted by the model is exactly the set of valid schedules. Since the objective depends only on $x$, the optimal value is the same, and the extra constraints would only add $2N$ redundant rows. This argument does not rely on the objective function, $s$ does not appear in it, so minimizing energy puts no pressure on $s$ at all.
+
+\para{Why this formulation of the minimum run length.} Before choosing \eqref{eq:minrun}, we compared two other natural ways of modeling the minimum run length, both using only the variables $x$.
+\begin{itemize}
+    \item A \emph{disaggregated} formulation states, for each possible start $i$ and each period $j$ of its window, that ``if a run starts in $i$, then $j$ is ON'':
+    \[
+        x_i - x_{i-1} \le x_j \qquad i = 2, \dots, N-L+1, \quad j = i, \dots, i+L-1.
+    \]
+    It is correct, but it needs $O(NL)$ constraints.
+    \item An \emph{aggregated} formulation groups the window of each start into one constraint:
+    \[
+        \textstyle\sum_{j=i}^{i+L-1} x_j \ge L\, (x_i - x_{i-1}) \qquad i = 2, \dots, N-L+1.
+    \]
+    It only needs $O(N)$ constraints, but its LP relaxation is weak. With fractional values, a start of size $\varepsilon$ only requires the $L$ periods of its window to add up to $L\varepsilon$, which can be achieved by spreading small values over the window instead of keeping each period ON.
+\end{itemize}
+Formulation \eqref{eq:minrun} combines the advantages of both, it has only $N$ constraints, like the aggregated one, and its LP relaxation is at least as tight as that of the disaggregated one. It is the window formulation of minimum up-time constraints used in unit commitment problems, which is known to describe the convex hull of these constraints (Rajan and Takriti, 2005). A tighter LP relaxation gives CPLEX a better lower bound at the root node, and therefore less branching.
+
+\para{Output of the solution.} The OPL implementation writes the solution as the \emph{maximal} runs of $x$, one pair \texttt{a b} per line. This matters because the checker does not merge touching runs, a schedule reported as \texttt{1 2} and \texttt{3 4} would be accepted even though it is in fact a single run of length 4, which could exceed $U$. Writing maximal runs guarantees that what the checker validates is the actual schedule.
+
+\para{Validation.} The model was solved with CPLEX on the six instances provided with the statement. It obtained the optimal value of the reference solution in all of them, and all solutions were accepted by \texttt{checker.py}.
 % ============================================================
 \section{Meta-heuristics}
 \label{sec:heuristics}
