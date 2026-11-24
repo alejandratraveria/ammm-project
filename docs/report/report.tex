@@ -277,8 +277,74 @@ Formulation \eqref{eq:minrun} combines the advantages of both, it has only $N$ c
 % ============================================================
 \section{Instance generation}
 \label{sec:instances}
-\todo{Alejandra: generator, feasibility by construction, two families}
 
+To compare CPLEX with the meta-heuristics we need instances of increasing size. We implemented a random instance generator (\texttt{generator.py}) that, given a size $N$ and a random seed, writes an instance in the same \texttt{.dat} format as the ones provided with the statement. We designed it with three requirements in mind:
+\begin{enumerate}
+    \item \textbf{Reproducibility:} the same $N$ and seed must always produce the same instance, so that every experiment can be repeated.
+    \item \textbf{Feasibility:} every generated instance must have at least one feasible solution. An infeasible instance is useless for comparing algorithms, since there is no solution quality to compare.
+    \item \textbf{Controlled difficulty:} we need instances that take CPLEX between 1 and 30 minutes, so the difficulty must be adjustable.
+\end{enumerate}
+All random choices use a single pseudo-random generator initialized with the seed, which guarantees reproducibility.
+
+\subsection*{Run lengths $L$ and $U$}
+
+We draw $L$ uniformly in $[2, 6]$ and $U = L + \delta$ with $\delta$ uniform in $[2, 10]$, both capped at $N$. The ranges do not depend on $N$ on purpose. The minimum and maximum run lengths are properties of the machine, not of the planning horizon. Moreover, an early version of the generator drew them in $[1, N]$, and for large $N$ this produced values such as $L = 979$ with $N = 1000$: the machine could then run at most once, the number of feasible schedules collapsed, and the instance became trivial regardless of its size. We also chose $L \ge 2$, so that the minimum run length actually constrains the solution, and $U - L \ge 2$, so that runs of several different lengths are possible.
+
+\subsection*{Profits $P$}
+
+Profits are drawn uniformly in $[1, 20]$, a range similar to that of the example in the statement. Only the ratios between profits and energies matter for the optimization, so the absolute scale is not important.
+
+\subsection*{Profit threshold $T$}
+
+The threshold is the most delicate parameter. If $T$ is too high the instance is infeasible, and if it is too low the optimal solution is almost empty and the problem becomes trivial. Bounding $T$ by the total profit $\sum_i P_i$ is not enough to ensure feasibility, because the maximum run length prevents keeping the machine ON in all periods.
+
+To guarantee feasibility, the generator first builds a \emph{reference schedule} that is valid by construction: ON for $U$ periods, OFF for one period, and so on until the end of the horizon. Every run of this schedule has length $U \in [L, U]$, and consecutive runs are separated by an OFF period. Only the last run may be cut short by the end of the horizon; if its length is smaller than $L$, it is dropped. Let $P_{\text{ref}}$ be the profit of this schedule. The threshold is then set to
+\[
+    T = \operatorname{round}\big(\rho \cdot P_{\text{ref}}\big), \qquad \rho \sim \mathcal{U}[0.3,\, 0.7].
+\]
+Since the reference schedule is feasible and its profit is $P_{\text{ref}} \ge T$, \textbf{every generated instance is feasible}. The bounds on $\rho$ avoid both trivial instances ($\rho$ close to 0) and instances where very few schedules reach the threshold ($\rho$ close to 1).
+
+\subsection*{Energies $E$ and difficulty}
+
+The generator supports three ways of drawing the energies:
+\begin{itemize}
+    \item \textbf{Independent} (default): $E_i \sim \mathcal{U}[1, 20]$, independently of $P_i$.
+    \item \textbf{Correlated} (\texttt{--correlated}): $E_i = \max(1, P_i + \eta_i)$, with noise $\eta_i \sim \mathcal{U}[-5, 5]$.
+    \item \textbf{Strongly correlated} (\texttt{--strong K}): $E_i = P_i + K$, with a fixed constant $K$.
+\end{itemize}
+
+We started with independent energies and solved instances of increasing size with CPLEX. These instances turned out to be very easy: CPLEX solved all of them at the root node, without branching, and the time grew roughly linearly with $N$. Even with $N = 20\,000$ it needed only about 3 seconds. Correlated energies did not change this behavior. With independent or noisy energies, some periods are clearly more convenient than others (high profit for little energy), and the LP relaxation already identifies them.
+
+The strongly correlated case behaves very differently. If $E_i = P_i + K$, the energy of a schedule is
+\[
+    \sum_i E_i x_i \;=\; \sum_i P_i x_i \;+\; K \sum_i x_i,
+\]
+that is, its profit plus $K$ times its number of ON periods. Minimizing energy subject to $\sum_i P_i x_i \ge T$ therefore amounts to reaching the threshold as \emph{exactly} as possible while using few ON periods. This is similar to a subset-sum problem: many different schedules have almost the same energy, and the LP relaxation cannot discriminate between them. This is the same reason why strongly correlated instances are known to be the hardest ones for the knapsack problem. With $K = 10$, CPLEX was unable to prove optimality within 30 minutes for some instances with only $N = 500$ periods, while other instances of the same size were solved in less than a second.
+
+\subsection*{Two families of instances}
+
+These observations led us to generate two families of instances, which test the algorithms in different regimes:
+\begin{itemize}
+    \item \textbf{Scalable family} (independent energies). The CPLEX time grows steadily with $N$, so it can be controlled through the size. This family covers the requested range of 1 to 30 minutes and shows how the algorithms scale.
+    \item \textbf{Hard family} (strongly correlated energies, $K = 10$). The CPLEX time depends much more on the particular instance than on its size: an instance is either solved in seconds or CPLEX gets stuck proving optimality. This family shows how the algorithms behave when the exact method struggles.
+\end{itemize}
+Because the difficulty varies considerably between instances of the same size, we generated three instances (seeds 1, 2, 3) for each size, and we report results for each of them. Table~\ref{tab:families} summarizes both families.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l c@{}}
+        \toprule
+        \textbf{Family} & \textbf{Energies} & \textbf{Sizes $N$} & \textbf{Seeds} \\
+        \midrule
+        Scalable & $E_i \sim \mathcal{U}[1, 20]$ & 100\,000, 150\,000, 200\,000, 300\,000, 400\,000 & 1, 2, 3 \\
+        Hard     & $E_i = P_i + 10$              & 250, 500, 750, 1\,000, 1\,500, 2\,000         & 1, 2, 3 \\
+        \bottomrule
+    \end{tabular*}
+    \caption{Instance families used in the experiments (15 + 18 instances)}
+    \label{tab:families}
+\end{table}
+
+The exact commands to regenerate all instances are given in the \texttt{README} of the repository.
 % ============================================================
 \section{Experimental setup}
 \label{sec:setup}
