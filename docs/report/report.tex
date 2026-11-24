@@ -348,8 +348,20 @@ The exact commands to regenerate all instances are given in the \texttt{README} 
 % ============================================================
 \section{Experimental setup}
 \label{sec:setup}
-\todo{Alejandra: machine, CPLEX settings, time limits, checker}
 
+\para{Machine.} All experiments were run on the same computer: an Apple Mackbook Pro with the M3 Pro processor (11 CPU cores), 18~GB of RAM, macOS. The ILP model was solved with IBM ILOG CPLEX Optimization Studio 22.2 through the command-line tool \texttt{oplrun}, and the meta-heuristics were run with Python \todo{version}. Running everything on a single machine is necessary for the computation times to be comparable.
+
+\para{CPLEX settings.} The following parameters are set in the pre-processing block of the OPL model:
+\begin{itemize}
+    \item \textbf{One thread} (\texttt{threads = 1}). By default CPLEX uses all available cores (11 on our machine). We restrict it to a single thread for two reasons. First, our meta-heuristics are single-threaded, so this makes the comparison fair. Second, the measured times no longer depend on the number of cores of the machine. As a side effect, the memory usage also decreased considerably: on an instance with $N = 200\,000$, from 5.1~GB with 11 threads to 2.6~GB with one.
+    \item \textbf{Time limit of 30 minutes} (\texttt{tilim = 1800}). Some instances of the hard family cannot be solved to optimality in reasonable time: in a preliminary run, CPLEX was still running after more than 20 minutes on an instance with $N = 1\,000$. When the limit is reached, CPLEX returns the best solution found so far together with its optimality gap, which we also record.
+    \item \textbf{Node files} (\texttt{workmem = 2048}, \texttt{nodefileind = 3}). In the same preliminary run, the branch-and-bound tree grew to almost 13~GB of RAM. With these settings, once the tree exceeds 2~GB its nodes are stored compressed on disk, so that long runs cannot exhaust the memory of the machine.
+    \item \textbf{Default optimality tolerance.} We kept the default relative MIP gap tolerance of $10^{-4}$. A solution reported as optimal is therefore within 0.01\% of the optimum, which is negligible for our comparison.
+\end{itemize}
+
+\para{Time measurements.} For CPLEX we report the solving time given in its log (\textit{Total (root+branch\&cut)}), which excludes the time needed by OPL to read the data and build the model. We also record the deterministic time in \emph{ticks}, a measure of the work performed by CPLEX that, unlike seconds, does not depend on the load of the machine (this proved useful in practice since the computer went to sleep during one of the long runs, and comparing ticks with seconds allowed us to check which measurements had been affected). \todo{Sarah/Nuria: how the time of the meta-heuristics is measured, time limit of GRASP, seeds}
+
+\para{Automation and validation.} The CPLEX experiments were run with a script (\texttt{run\_cplex.py}) that, for each instance, calls \texttt{oplrun}, extracts the objective value, the status, the gap and the times from its output, writes the solution file and runs \texttt{checker.py} on it. One row per instance is appended to a CSV file, which is later used to produce the tables and figures. \textbf{Every solution reported in this document, obtained either with CPLEX or with the meta-heuristics, was validated with \texttt{checker.py}.}
 % ============================================================
 \section{Parameter tuning}
 \label{sec:tuning}
