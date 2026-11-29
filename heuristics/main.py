@@ -15,7 +15,7 @@ from instance import read_instance
 from greedy import greedy
 from local_search import local_search
 # TODO uncomment
-# from grasp import grasp
+from grasp import grasp
 
 def run_algorithms(inst, args):
     info = {'greedy_energy': '', 'greedy_time_s': ''}
@@ -30,9 +30,8 @@ def run_algorithms(inst, args):
             sol = local_search(sol, args.strategy, time_limit=args.time)
     else:
         # TODO uncomment and delete None line
-        #sol = grasp(inst, alpha=args.alpha, time_limit=args.time,
-        #            seed=args.seed, strategy=args.strategy)
-        sol = None
+        sol = grasp(inst, alpha=args.alpha, time_limit=args.time,
+                    seed=args.seed, strategy=args.strategy)
     return sol, info
 
 def main():
