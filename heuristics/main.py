@@ -14,7 +14,6 @@ import sys
 from instance import read_instance
 from greedy import greedy
 from local_search import local_search
-# TODO uncomment
 from grasp import grasp
 
 def run_algorithms(inst, args):
@@ -29,7 +28,6 @@ def run_algorithms(inst, args):
             info["greedy_energy"] = sol.energy()
             sol = local_search(sol, args.strategy, time_limit=args.time)
     else:
-        # TODO uncomment and delete None line
         sol = grasp(inst, alpha=args.alpha, time_limit=args.time,
                     seed=args.seed, strategy=args.strategy)
     return sol, info
@@ -41,8 +39,7 @@ def main():
     ap.add_argument('--strategy', choices=['first', 'best'], default='best', 
                     help ='local search strategy: best-improving or first-improving')
     
-    # TODO: change the default alpha to a proper value
-    ap.add_argument('--alpha', type=float, default=0.3, help='GRASP RCL parameter in [0,1]')
+    ap.add_argument('--alpha', type=float, default=0.01, help='GRASP RCL parameter in [0,1]')
     ap.add_argument('--time', type=float, default=None, help='time limit in seconds')
     ap.add_argument('--seed', type=int, default=0, help='random seed (grasp)')
     ap.add_argument('-o', '--output', help='write the solution here (format: a b per line)', required=True)
@@ -61,7 +58,8 @@ def main():
     error = sol.check()
     energy, profit = sol.energy(), sol.profit()
     print(f'{name}: algo={args.algo} N={inst.N} T={inst.T} energy={energy} profit={profit}'
-          f'runs={len(sol.runs)} time={elapsed:.2f}s feasible={error is None}')
+        f'runs={len(sol.runs)} time={elapsed:.2f}s feasible={error is None} iterations={getattr(sol, "iterations", 1)}')    
+    
     if error:
         print("ERROR:", error, file=sys.stderr)
 
