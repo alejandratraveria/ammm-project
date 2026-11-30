@@ -160,7 +160,7 @@ The machine is OFF before period 1 and right after period $N$.
 A solution is reported as the list of its runs, one pair \texttt{a b} per line.
 
 \begin{keyresult}
-\para{Example.} For $N = 6$, $L = 2$, $U = 5$, $T = 14$, $P = (1, 9, 1, 3, 4, 5)$ and $E = (1, 2, 2, 3, 3, 3)$, the optimal schedule keeps the machine ON from period 1 to 4: one run of length $4 \in [2, 5]$, profit $14 \ge T$ and energy $8$. Keeping the machine always ON is not allowed ($6 > U$), and always OFF does not reach $T$.
+    \para{Example.} For $N = 6$, $L = 2$, $U = 5$, $T = 14$, $P = (1, 9, 1, 3, 4, 5)$ and $E = (1, 2, 2, 3, 3, 3)$, the optimal schedule keeps the machine ON from period 1 to 4: one run of length $4 \in [2, 5]$, profit $14 \ge T$ and energy $8$. Keeping the machine always ON is not allowed ($6 > U$), and always OFF does not reach $T$.
 \end{keyresult}
 
 \para{Complexity.} The problem is NP-hard. The minimization knapsack problem (choose items of minimum total cost whose total value is at least $T$) is a special case: place each item in an odd period, with its value as $P_i$ and its cost as $E_i$, set $P_i = E_i = 0$ in the even periods, and take $L = U = 1$. Every run then has length one, and any subset of odd periods is a feasible schedule. This justifies, besides the exact ILP approach of Section~\ref{sec:ilp}, the use of the meta-heuristics of Section~\ref{sec:heuristics} for large instances.
@@ -169,7 +169,7 @@ A solution is reported as the list of its runs, one pair \texttt{a b} per line.
 \section{Integer linear programming model}
 \label{sec:ilp}
 
-The parameters $N, L, U, T, E_i, P_i$ are those of Section~\ref{sec:problem}. 
+The parameters $N, L, U, T, E_i, P_i$ are those of Section~\ref{sec:problem}.
 
 \subsection*{Choice of variables}
 
@@ -243,15 +243,15 @@ Hence the set of schedules $x$ accepted by the model is exactly the set of valid
 \para{Why this formulation of the minimum run length.} Before choosing \eqref{eq:minrun}, we compared two other natural ways of modeling the minimum run length, both using only the variables $x$.
 \begin{itemize}
     \item A \emph{disaggregated} formulation states, for each possible start $i$ and each period $j$ of its window, that ``if a run starts in $i$, then $j$ is ON'':
-    \[
-        x_i - x_{i-1} \le x_j \qquad i = 2, \dots, N-L+1, \quad j = i, \dots, i+L-1.
-    \]
-    It is correct, but it needs $O(NL)$ constraints.
+          \[
+              x_i - x_{i-1} \le x_j \qquad i = 2, \dots, N-L+1, \quad j = i, \dots, i+L-1.
+          \]
+          It is correct, but it needs $O(NL)$ constraints.
     \item An \emph{aggregated} formulation groups the window of each start into one constraint:
-    \[
-        \textstyle\sum_{j=i}^{i+L-1} x_j \ge L\, (x_i - x_{i-1}) \qquad i = 2, \dots, N-L+1.
-    \]
-    It only needs $O(N)$ constraints, but its LP relaxation is weak. With fractional values, a start of size $\varepsilon$ only requires the $L$ periods of its window to add up to $L\varepsilon$, which can be achieved by spreading small values over the window instead of keeping each period ON.
+          \[
+              \textstyle\sum_{j=i}^{i+L-1} x_j \ge L\, (x_i - x_{i-1}) \qquad i = 2, \dots, N-L+1.
+          \]
+          It only needs $O(N)$ constraints, but its LP relaxation is weak. With fractional values, a start of size $\varepsilon$ only requires the $L$ periods of its window to add up to $L\varepsilon$, which can be achieved by spreading small values over the window instead of keeping each period ON.
 \end{itemize}
 Formulation \eqref{eq:minrun} combines the advantages of both, it has only $N$ constraints, like the aggregated one, and its LP relaxation is at least as tight as that of the disaggregated one. It is the window formulation of minimum up-time constraints used in unit commitment problems, which is known to describe the convex hull of these constraints (Rajan and Takriti, 2005). A tighter LP relaxation gives CPLEX a better lower bound at the root node, and therefore less branching.
 
@@ -271,8 +271,101 @@ Formulation \eqref{eq:minrun} combines the advantages of both, it has only $N$ c
 \subsection{Local search}
 \todo{Sarah: neighbourhoods, first/best improvement + pseudocode}
 
-\subsection{GRASP}
-\todo{Nuria: RCL equation + pseudocode}
+\subsection{GRASP} \label{sec:grasp}
+
+Greedy followed by local search is deterministic, so every run ends in the same local optimum.
+GRASP tries to escape from it by repeating two steps until a time limit is reached: a randomized
+version of the greedy construction, and the local search of Section~\ref{sec:heuristics} applied to
+the result. The best solution seen is returned. Our code follows the structure of the GRASP solver
+given in the lab sessions; the main differences are that a candidate is now a run, and that our
+greedy function is maximized instead of minimized.
+
+For a run $c = [a, b]$ we write
+\[
+    P(c) = \sum_{i=a}^{b} P_i, \qquad E(c) = \sum_{i=a}^{b} E_i .
+\]
+The construction uses the same candidates, greedy function and feasibility rule as the greedy
+algorithm. Given a partial solution $S$, a run belongs to the candidate set $C(S)$ if its length is
+between $L$ and $U$, it fits in a free part of the horizon (leaving at least one OFF period next to
+every run of $S$), and $T$ can still be reached after adding it. Each candidate is scored with
+\begin{equation}
+    q(c, S) = \frac{\min\bigl(P(c),\; T - P(S)\bigr)}{E(c)},
+    \label{eq:grasp-q}
+\end{equation}
+the useful profit obtained per unit of energy. Instead of always taking the best candidate, we pick
+one uniformly at random from the restricted candidate list
+\begin{equation}
+    \mathrm{RCL}(S) = \bigl\{\, c \in C(S) \;:\; q(c,S) \ge q^{\max} - \alpha\,(q^{\max} - q^{\min}) \,\bigr\},
+    \qquad \alpha \in [0,1],
+    \label{eq:rcl}
+\end{equation}
+which is the rule of the course template with the inequality reversed. Finding the exact $q^{\min}$
+would mean looking at every candidate, so we use the lower bound $q^{\min} = 0$, and the list becomes
+\begin{equation}
+    \mathrm{RCL}(S) = \bigl\{\, c \in C(S) \;:\; q(c,S) \ge (1 - \alpha)\, q^{\max} \,\bigr\}.
+    \label{eq:rcl0}
+\end{equation}
+With $\alpha = 0$ we get the greedy algorithm back, and with $\alpha = 1$ any feasible run can be
+chosen. Since every added run keeps $T$ reachable, the construction always ends with a feasible
+solution.
+
+There are roughly $N(U - L + 1)$ candidate runs, far too many to evaluate at every step, so we reuse the
+priority queue of the greedy algorithm. It is built once per GRASP run, with the runs ordered by their
+static ratio $P(c)/E(c)$, and each construction starts from a copy of it. Because
+$\min(P(c), T - P(S)) \le P(c)$, the stored ratio is never below the real value of $q$. We can therefore
+take candidates from the queue in decreasing order and stop as soon as the best key left is at most
+$(1 - \alpha)\, q^{\max}$, since nothing that remains could enter the list. Runs that no longer fit are
+dropped for good, because the free space only shrinks, and the ones we looked at but did not choose go
+back to the queue with their real value. The price of a larger $\alpha$ is that more candidates are
+extracted at every step, so each construction takes longer.
+
+\begin{algorithm}[htbp]
+    \caption{Randomized greedy construction}
+    \label{alg:rand-greedy}
+    \begin{algorithmic}[1]
+        \Require instance, $\alpha \in [0,1]$, priority queue $H_0$
+        \Ensure feasible solution $S$
+        \State $S \gets \emptyset$; \quad $H \gets$ copy of $H_0$; \quad $R \gets \emptyset$ \Comment{$R$: runs put back with their real $q$}
+        \While{$P(S) < T$}
+        \State $C \gets \emptyset$; \quad $q^{\max} \gets -1$
+        \While{$H \cup R \neq \emptyset$ \textbf{and not} ($C \neq \emptyset$ \textbf{and} best key $\le (1-\alpha)\,q^{\max}$)}
+        \State $c \gets$ candidate with the highest key in $H$ or $R$
+        \If{$c$ is feasible for $S$}
+        \State $C \gets C \cup \{c\}$; \quad $q^{\max} \gets \max\bigl(q^{\max}, q(c,S)\bigr)$
+        \EndIf
+        \EndWhile
+        \State $c^\ast \gets$ random element of $\{\, c \in C : q(c,S) \ge (1-\alpha)\,q^{\max} \,\}$ \Comment{Eq.~\eqref{eq:rcl0}}
+        \State put every $c \in C \setminus \{c^\ast\}$ in $R$ with key $q(c,S)$
+        \State $S \gets S \cup \{c^\ast\}$
+        \EndWhile
+        \State \Return $S$
+    \end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:grasp} shows the main loop. As in the course template, the first iteration uses
+$\alpha = 0$, so GRASP can never do worse than greedy plus local search. The search stops only when
+the time limit runs out (60~s if none is given), the local search gets whatever time is left, and at
+least one iteration is always completed. All random choices come from a generator seeded from the
+command line, so every run can be reproduced.
+
+\begin{algorithm}[htbp]
+    \caption{GRASP}
+    \label{alg:grasp}
+    \begin{algorithmic}[1]
+        \Require instance, $\alpha$, time limit $t_{\max}$, seed, local search strategy
+        \Ensure best solution found $S^\ast$
+        \State seed the random generator; \quad build $H_0$; \quad $S^\ast \gets \textsc{null}$; \quad $it \gets 0$
+        \Repeat
+        \State $it \gets it + 1$
+        \State $S \gets$ \Call{RandomizedGreedy}{$\alpha$ \textbf{if} $it > 1$ \textbf{else} $0$}
+        \State $S \gets$ \Call{LocalSearch}{$S$, remaining time}
+        \If{$S^\ast = \textsc{null}$ \textbf{or} $E(S) < E(S^\ast)$}
+        \State $S^\ast \gets S$
+        \EndIf
+        \Until{elapsed time $\ge t_{\max}$}
+        \State \Return $S^\ast$
+    \end{algorithmic}
+\end{algorithm}
 
 % ============================================================
 \section{Instance generation}
@@ -344,12 +437,11 @@ Because the difficulty varies considerably between instances of the same size, w
     \label{tab:families}
 \end{table}
 
-The exact commands to regenerate all instances are given in the \texttt{README} of the repository.
 % ============================================================
 \section{Experimental setup}
 \label{sec:setup}
 
-\para{Machine.} All experiments were run on the same computer: an Apple Mackbook Pro with the M3 Pro processor (11 CPU cores), 18~GB of RAM, macOS. The ILP model was solved with IBM ILOG CPLEX Optimization Studio 22.2 through the command-line tool \texttt{oplrun}, and the meta-heuristics were run with Python \todo{version}. Running everything on a single machine is necessary for the computation times to be comparable.
+\para{Machine.} All experiments were run on the same computer: an Apple Mackbook Pro with the M3 Pro processor (11 CPU cores), 18~GB of RAM, macOS. The ILP model was solved with IBM ILOG CPLEX Optimization Studio 22.2 through the command-line tool \texttt{oplrun}, and the meta-heuristics were run with Python 3.12.3. Running everything on a single machine is necessary for the computation times to be comparable.
 
 \para{CPLEX settings.} The following parameters are set in the pre-processing block of the OPL model:
 \begin{itemize}
@@ -359,13 +451,110 @@ The exact commands to regenerate all instances are given in the \texttt{README} 
     \item \textbf{Default optimality tolerance.} We kept the default relative MIP gap tolerance of $10^{-4}$. A solution reported as optimal is therefore within 0.01\% of the optimum, which is negligible for our comparison.
 \end{itemize}
 
-\para{Time measurements.} For CPLEX we report the solving time given in its log (\textit{Total (root+branch\&cut)}), which excludes the time needed by OPL to read the data and build the model. We also record the deterministic time in \emph{ticks}, a measure of the work performed by CPLEX that, unlike seconds, does not depend on the load of the machine (this proved useful in practice since the computer went to sleep during one of the long runs, and comparing ticks with seconds allowed us to check which measurements had been affected). \todo{Sarah/Nuria: how the time of the meta-heuristics is measured, time limit of GRASP, seeds}
+\para{Time measurements.} For CPLEX we report the solving time given in its log (\textit{Total (root+branch\&cut)}), which excludes the time needed by OPL to read the data and build the model. We also record the deterministic time in \emph{ticks}, a measure of the work performed by CPLEX that, unlike seconds, does not depend on the load of the machine (this proved useful in practice since the computer went to sleep during one of the long runs, and comparing ticks with seconds allowed us to check which measurements had been affected).
+For the meta-heuristics, times are wall-clock times measured inside the program with \texttt{time.perf\_counter()}, from the moment the instance has been read until the final solution is available, so reading the instance and writing the solution are not included. GRASP stops after a time limit of \todo{Sarah: $t_{\max}$}~s with $\alpha = 0.01$ (Section~\ref{sec:tuning}); the limit is checked at the end of each iteration, so the iteration in progress is always completed (in our runs this added at most 1.6~s to a 30~s limit). Since GRASP is randomized, every instance is solved with three seeds (1, 2, 3) and we report \todo{Sarah: the mean and the best} energy.
 
 \para{Automation and validation.} The CPLEX experiments were run with a script (\texttt{run\_cplex.py}) that, for each instance, calls \texttt{oplrun}, extracts the objective value, the status, the gap and the times from its output, writes the solution file and runs \texttt{checker.py} on it. One row per instance is appended to a CSV file, which is later used to produce the tables and figures. \textbf{Every solution reported in this document, obtained either with CPLEX or with the meta-heuristics, was validated with \texttt{checker.py}.}
 % ============================================================
 \section{Parameter tuning}
 \label{sec:tuning}
-\todo{Nuria: tuning of alpha}
+
+GRASP has a single parameter, $\alpha$. If it is too small, every construction looks the same; if it
+is too large, the constructions are so poor that the local search cannot fix them in time. We chose
+it experimentally.
+
+\para{Instances.} So that $\alpha$ is not chosen on the instances used later to compare with CPLEX,
+we generated a separate tuning set: five instances of each family with $N = 2\,000$ and seeds 101--105
+(Table~\ref{tab:tuning-instances}). We took $N = 2\,000$ because it is the largest size of the hard
+family, where CPLEX already fails to prove optimality within 30 minutes, and because GRASP still
+completes enough iterations in 30~s: between 800 and 1\,900 with $\alpha \le 0.02$, and 16 to 42 in
+the worst case.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{@{}l l c c@{}}
+        \toprule
+        \textbf{Family} & \textbf{Energies}             & \textbf{Size $N$} & \textbf{Seeds} \\
+        \midrule
+        Scalable        & $E_i \sim \mathcal{U}[1, 20]$ & 2\,000            & 101--105       \\
+        Hard            & $E_i = P_i + 10$              & 2\,000            & 101--105       \\
+        \bottomrule
+    \end{tabular}
+    \caption{Tuning set (disjoint from the test set). For seeds 101--105, $(L, U)$ = (6,11), (3,10),
+        (5,10), (2,7) and (6,13); both families share them.}
+    \label{tab:tuning-instances}
+\end{table}
+
+\para{Protocol.} A few preliminary runs showed that the interesting values are close to 0, so we used
+the grid $\alpha \in \{0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 1\}$. Every value was run on each
+instance with three seeds (1, 2, 3), a limit of 30~s, best-improvement local search and a single
+thread: 300 runs, about two and a half hours, and every solution passed \texttt{checker.py}. Giving
+all values the same time keeps the comparison fair, since a value that needs more time per iteration
+simply completes fewer of them.
+
+Energies vary a lot from one instance to another, so we compare relative deviations. If $E^\ast_k$ is
+the best energy found for instance $k$ over the 300 runs, a run with energy $E$ has
+\begin{equation}
+    \mathrm{dev} = 100 \cdot \frac{E - E^\ast_k}{E^\ast_k} \quad [\%].
+    \label{eq:dev}
+\end{equation}
+The runs are done with \texttt{heuristics/tune\_alpha.py}, the raw data is in
+\texttt{results/tuning\_alpha.csv}, and Table~\ref{tab:tuning-results} and
+Figure~\ref{fig:tuning-alpha} come from \texttt{heuristics/analyze\_tuning.py}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}c cccc cccc@{}}
+        \toprule
+                              & \multicolumn{4}{c}{\textbf{Scalable}} & \multicolumn{4}{c}{\textbf{Hard}}                                                                           \\
+        \cmidrule(lr){2-5}\cmidrule(lr){6-9}
+        $\boldsymbol{\alpha}$ & dev (\%)                              & std                               & \#best        & iter. & dev (\%)       & std   & \#best         & iter. \\
+        \midrule
+        0                     & 0.709                                 & 0.248                             & 0/15          & 1464  & 0.086          & 0.026 & 0/15           & 1266  \\
+        0.01                  & 0.143                                 & 0.115                             & 0/15          & 1470  & \textbf{0.000} & 0.000 & \textbf{15/15} & 1338  \\
+        0.02                  & \textbf{0.119}                        & 0.117                             & 2/15          & 1433  & 0.051          & 0.043 & 5/15           & 1230  \\
+        0.05                  & 0.121                                 & 0.099                             & \textbf{3/15} & 1386  & 0.086          & 0.026 & 0/15           & 898   \\
+        0.1                   & 0.303                                 & 0.184                             & 0/15          & 1253  & 0.086          & 0.026 & 0/15           & 381   \\
+        0.2                   & 0.727                                 & 0.232                             & 0/15          & 1009  & 0.086          & 0.026 & 0/15           & 69    \\
+        0.3                   & 0.727                                 & 0.242                             & 0/15          & 735   & 0.086          & 0.026 & 0/15           & 31    \\
+        0.5                   & 0.751                                 & 0.219                             & 0/15          & 338   & 0.086          & 0.026 & 0/15           & 25    \\
+        0.7                   & 0.751                                 & 0.219                             & 0/15          & 145   & 0.086          & 0.026 & 0/15           & 26    \\
+        1                     & 0.751                                 & 0.219                             & 0/15          & 28    & 0.086          & 0.026 & 0/15           & 26    \\
+        \bottomrule
+    \end{tabular}
+    \caption{Mean deviation (Eq.~\ref{eq:dev}) and its standard deviation, runs that reached $E^\ast_k$,
+        and mean number of GRASP iterations, over 15 runs per family. Best values in bold.}
+    \label{tab:tuning-results}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{tuning_alpha.pdf}
+    \caption{Mean deviation as a function of $\alpha$ (error bars: standard deviation).}
+    \label{fig:tuning-alpha}
+\end{figure}
+
+\para{Results.} With $\alpha = 0$ every iteration repeats the same construction. On the hard family
+the three seeds always give the same energy; on the scalable one, where energies are small integers,
+many runs tie on $q$, and breaking those ties at random is enough to beat the largest values of
+$\alpha$ slightly (0.709\,\% against 0.751\,\%). At the other end, from $\alpha = 0.2$ on the scalable
+family and from $\alpha = 0.05$ on the hard one, GRASP never improves on its first iteration, which is
+the greedy one: the random constructions are much worse, and the number of iterations collapses, from
+about 1\,300 to fewer than 70 on average on the hard family.
+
+The useful range is narrow and close to zero. On the scalable family, $\alpha = 0.02$ gives the lowest
+mean deviation (0.119\,\%), but 0.01 and 0.05 are within one standard deviation of it. The hard family
+is much more sensitive: only $\alpha = 0.01$ reaches the best known energy in all 15 runs, 0.02 does so
+in 5, and larger values bring no improvement at all. Our explanation is that with $E_i = P_i + 10$ all
+runs have very similar ratios $P(c)/E(c)$, so even a small $\alpha$ lets a large share of them into the
+list.
+
+So, in the rest of the experiments GRASP is run with $\alpha = 0.01$. Besides, over both families together
+it has the lowest mean deviation (0.072\,\%, against 0.084\,\% for $\alpha = 0.02$), it is the only
+value that always reached the best energy on the hard family, and its neighbour 0.02 is almost as good,
+so a small change in $\alpha$ would not change the conclusions. It is the default value of
+\texttt{-{}-alpha} in \texttt{heuristics/main.py}.
 
 % ============================================================
 \section{Results}
