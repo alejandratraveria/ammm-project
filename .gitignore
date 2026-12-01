@@ -17,7 +17,8 @@ docs/report/*.toc
 docs/report/*.synctex.gz
 docs/report/*.fdb_latexmk
 docs/report/*.fls
-docs/report/report.pdf.venv/
+docs/report/report.pdf
+.venv/
 docs/slides/*.aux
 docs/slides/*.nav
 docs/slides/*.out
@@ -25,3 +26,5 @@ docs/slides/*.snm
 docs/slides/*.toc
 docs/slides/*.log
 docs/slides/*.synctex.gz
+docs/slides/*.fdb_latexmk
+docs/slides/*.fls
