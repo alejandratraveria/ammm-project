@@ -58,7 +58,7 @@ def main():
     error = sol.check()
     energy, profit = sol.energy(), sol.profit()
     print(f'{name}: algo={args.algo} N={inst.N} T={inst.T} energy={energy} profit={profit}'
-        f'runs={len(sol.runs)} time={elapsed:.2f}s feasible={error is None} iterations={getattr(sol, "iterations", 1)}')    
+        f'runs={len(sol.runs)} time={elapsed:.4f}s feasible={error is None} iterations={getattr(sol, "iterations", 1)}')    
     
     if error:
         print("ERROR:", error, file=sys.stderr)
