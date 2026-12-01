@@ -1,6 +1,3 @@
-% Beamer theme for the AMMM course project, in the style of the Zip Trees / TFG slides:
-% white slides, a navigation bar with the sections at the top, serif titles in navy,
-% sans-serif body, orange callouts, cards, page number at the bottom right.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{beamerthemeammm}
 
@@ -9,15 +6,11 @@
 \RequirePackage{transparent}
 \RequirePackage{booktabs}
 
-% ---------------------------------------------------------------- fonts
-% Titles: Playfair Display (package "playfair", included in TeX Live / MacTeX); body: Helvetica.
 \IfFileExists{playfair.sty}{\RequirePackage[lining]{playfair}}{}
 \RequirePackage[scaled=0.92]{helvet}
 \renewcommand{\familydefault}{\sfdefault}
-\newcommand{\titlefont}{\rmfamily}       % Playfair Display when available
-\usefonttheme{professionalfonts}
+\newcommand{\titlefont}{\rmfamily}       
 
-% ---------------------------------------------------------------- colours (same as the TFG deck)
 \definecolor{navy}{HTML}{1F3970}      % titles, key words
 \definecolor{slate}{HTML}{515885}     % subtitles
 \definecolor{ink}{HTML}{26272B}       % body text
@@ -42,9 +35,7 @@
 \setbeamertemplate{itemize subitem}{\color{muted}--}
 \setbeamersize{text margin left=10mm, text margin right=10mm}
 
-% ---------------------------------------------------------------- navigation bar
-% \navsections{Problem,Model,Heuristics,Instances,Results,Conclusions}: the tab of the
-% current section (by number) is highlighted, as in the TFG deck.
+
 \newcommand{\@navlist}{}
 \newcommand{\navsections}[1]{\renewcommand{\@navlist}{#1}}
 \setbeamertemplate{headline}{%
@@ -65,7 +56,7 @@
   \end{tikzpicture}%
   \fi}
 
-% ---------------------------------------------------------------- frame title and footer
+
 \setbeamertemplate{frametitle}{%
   \vspace*{2mm}{\titlefont\fontsize{17}{20}\selectfont\color{navy}\insertframetitle}\par
   \ifx\insertframesubtitle\@empty\else{\titlefont\large\color{slate}\insertframesubtitle}\par\fi
@@ -75,8 +66,6 @@
   \hfill{\tiny\color{muted}\insertframenumber}\hspace*{10mm}\vspace*{3mm}
   \fi}
 
-% ---------------------------------------------------------------- building blocks
-% Orange callout (and teal / blue / red variants), cards, big numbers.
 \newtcolorbox{callout}[1][]{enhanced, colback=calloutbg, colframe=calloutfr, boxrule=0.8pt,
   arc=2mm, left=3mm, right=3mm, top=1.5mm, bottom=1.5mm, fontupper=\small, #1}
 \tcbset{teal/.style={colback=tealbg, colframe=tealfr}, blue/.style={colback=bluebg, colframe=bluefr},
@@ -88,14 +77,10 @@
 \newcommand{\key}[1]{{\bfseries\color{navy}#1}}
 \newcommand{\hl}[1]{{\bfseries\color{orange}#1}}
 
-% ---------------------------------------------------------------- progressive builds
-% \step{n}{content}: hidden before step n, fully visible at step n, dimmed afterwards
-% (the newest step is bright and the earlier ones fade, as in the TFG deck).
+
 \newcommand{\step}[2]{\alt<#1>{#2}{\onslide<#1->{\begin{transparent}{0.4}#2\end{transparent}}}}
-% \stepkeep{n}{content}: appears at step n and stays bright.
 \newcommand{\stepkeep}[2]{\onslide<#1->{#2}}
 
-% Fade between all slides (PDF transition: works in full-screen mode of Acrobat, Skim, Okular, ...).
 \AtBeginDocument{\addtobeamertemplate{background canvas}{\transfade[duration=0.3]}{}}
 
 \endinput
