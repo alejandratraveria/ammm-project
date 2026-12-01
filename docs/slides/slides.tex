@@ -1,0 +1,220 @@
+\documentclass[aspectratio=169,11pt,t]{beamer}
+\usetheme{ammm}
+\usepackage{amsmath,amssymb}
+\usepackage{algpseudocode}
+\graphicspath{{../report/figures/}{figures/}}
+\navsections{Problem,Model,Heuristics,Instances,Results,Conclusions}
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\newcommand{\algsize}{\footnotesize}
+\newcommand{\aside}[1]{{\scriptsize\color{grey}#1}}
+
+\begin{document}
+
+%  cover
+\begin{frame}[plain]
+\centering
+\vspace*{6mm}
+{\scriptsize\color{muted}ALGORITHMIC METHODS FOR MATHEMATICAL MODELS \textperiodcentered{} MIRI \textperiodcentered{} FIB -- UPC}\par
+\vspace{2mm}{\color{calloutfr}\rule{45mm}{0.8pt}}\par\vspace{6mm}
+{\titlefont\fontsize{32}{36}\selectfont\color{navy} Machine ON/OFF Scheduling}\par\vspace{2mm}
+{\titlefont\itshape\large\color{slate} An ILP model, a greedy algorithm, local search and GRASP}\par
+\vspace{10mm}
+{\small\bfseries\color{navy} Alejandra Traveria Martí \textperiodcentered{} Núria Rodríguez Pardo \textperiodcentered{} Sarah Marcos Garcés}\par\vspace{1mm}
+{\scriptsize\color{grey} Course project \textperiodcentered{} 10 December 2026}
+\end{frame}
+
+%  problem
+\section{Problem}
+\begin{frame}{The problem}
+Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON} or \key{OFF}.\par\medskip
+\step{1}{%
+\begin{columns}[T]
+\column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Run length}Every ON run lasts between \hl{$L$} and \hl{$U$} periods.\end{card}
+\column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Profit}Period $i$ ON yields $P_i$; need $\sum_i P_i x_i \ge T$.\end{card}
+\column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Energy}Period $i$ ON costs $E_i$; \hl{minimize} $\sum_i E_i x_i$.\end{card}
+\end{columns}}\par\medskip
+\step{2}{%
+\centering
+\begin{tikzpicture}[x=11mm, y=5mm]
+  \foreach \i/\p/\e/\on in {1/1/1/1, 2/9/2/1, 3/1/2/1, 4/3/3/1, 5/4/3/0, 6/5/3/0} {
+    \ifnum\on=1 \fill[navy, rounded corners=1pt] (\i-0.45,0) rectangle (\i+0.45,0.9);
+    \node[white, font=\scriptsize\bfseries] at (\i,0.45) {ON};
+    \else \fill[cardbg, rounded corners=1pt] (\i-0.45,0) rectangle (\i+0.45,0.9);
+    \node[tabgrey, font=\scriptsize] at (\i,0.45) {OFF};\fi
+    \node[font=\scriptsize, text=grey] at (\i,-0.4) {$P{=}\p$};
+    \node[font=\scriptsize, text=grey] at (\i,-0.95) {$E{=}\e$};
+  }
+  \node[font=\scriptsize, text=navy, anchor=west] at (6.8,0.45) {$N{=}6,\ L{=}2,\ U{=}5,\ T{=}14$};
+  \node[font=\scriptsize, text=orange, anchor=west] at (6.8,-0.4) {\bfseries profit 14, energy 8 (optimal)};
+\end{tikzpicture}\par}
+\step{3}{\begin{callout}\textbf{NP-hard:} it contains the minimization knapsack problem ($L = U = 1$).\end{callout}}
+\end{frame}
+
+%  model
+\section{Model}
+\begin{frame}{Integer linear programming model}
+\step{1}{\begin{callout}[blue]$x_i \in \{0,1\}$: ON in period $i$ \qquad $s_i \in \{0,1\}$: a run \key{starts} in period $i$ \qquad ($x_0 = 0$)\end{callout}}
+\vspace{-1mm}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\stepall{2}{8}{$\min \textstyle\sum_{i} E_i\, x_i$\par\vspace{0.4mm}}
+\stepall{3}{8}{$s_i \ge x_i - x_{i-1}$ \hfill $\forall i$\par\vspace{0.4mm}}
+\stepall{4}{8}{$\textstyle\sum_{k=i-L+1}^{i} s_k \le x_i$ \hfill $\forall i$\par\vspace{0.4mm}}
+\stepall{5}{8}{$s_i = 0$ \hfill $i > N-L+1$\par\vspace{0.4mm}}
+\stepall{6}{8}{$\textstyle\sum_{j=i}^{i+U} x_j \le U$ \hfill $i \le N-U$\par\vspace{0.4mm}}
+\stepall{7}{8}{$\textstyle\sum_{i} P_i\, x_i \ge T$\par}
+\column{0.38\textwidth}
+\aside{\stepall{2}{8}{minimize energy\par\vspace{0.4mm}}
+\stepall{3}{8}{detect the start of each run\par\vspace{0.4mm}}
+\stepall{4}{8}{a start forces the next $L$ periods ON\par\vspace{0.4mm}}
+\stepall{5}{8}{no run can start too late to last $L$\par\vspace{0.4mm}}
+\stepall{6}{8}{every $U{+}1$ periods contain an OFF\par\vspace{0.4mm}}
+\stepall{7}{8}{profit threshold\par}}
+\end{columns}
+\smallskip
+\stepkeep{8}{\begin{callout}\textbf{Why windows?} One constraint per period ($N$, not $NL$) and a tighter LP relaxation. No upper bounds on $s$ needed.\end{callout}}
+\end{frame}
+
+%  greedy
+\section{Heuristics}
+\begin{frame}{Greedy constructive algorithm}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\step{1}{\textbf{Candidates:} runs $c = [a,b]$ with $L \le b-a+1 \le U$.\par\medskip}
+\step{2}{\textbf{Greedy function:} useful profit per unit of energy
+\[ q(c,S) = \frac{\min\bigl(P(c),\, T - P(S)\bigr)}{E(c)} \]}
+\step{3}{\textbf{Feasible:} $c$ fits in a free segment and $T$ stays \key{reachable} (dynamic programming).\par\smallskip}
+\step{4}{\aside{Priority queue on $P(c)/E(c) \ge q$: lazy re-evaluation.}}
+\column{0.49\textwidth}
+\stepkeep{1}{\begin{card}\algsize
+\begin{algorithmic}[1]
+\Require instance
+\Ensure feasible solution $S$
+\State $S \gets \emptyset$
+\While{$P(S) < T$}
+  \State $C \gets$ feasible candidates for $S$
+  \State $c^\ast \gets \arg\max_{c \in C} q(c,S)$
+  \State $S \gets S \cup \{c^\ast\}$
+\EndWhile
+\State \Return $S$
+\end{algorithmic}\end{card}}
+\end{columns}
+\end{frame}
+
+%  local search
+\begin{frame}{Local search}
+\step{1}{%
+\begin{columns}[T]
+\column{0.235\textwidth}\begin{card}[equal height group=row4]\cardhead{N1 \textperiodcentered{} Remove}Drop a run if the profit slack allows it.\end{card}
+\column{0.235\textwidth}\begin{card}[equal height group=row4]\cardhead{N2 \textperiodcentered{} Replace}Move, shrink or extend a run in its free window.\end{card}
+\column{0.235\textwidth}\begin{card}[equal height group=row4]\cardhead{N3 \textperiodcentered{} Merge}Two consecutive runs into one.\end{card}
+\column{0.235\textwidth}\begin{card}[equal height group=row4]\cardhead{N4 \textperiodcentered{} Split}Switch off a block inside a long run.\end{card}
+\end{columns}}\par\medskip
+\begin{columns}[T]
+\column{0.47\textwidth}
+\step{2}{Accept a move only if runs stay valid, $P(S) \ge T$, and the \key{energy decreases}.\par\smallskip}
+\step{3}{\textbf{First} or \textbf{best} improvement.\par\smallskip
+\aside{After a move, only the runs around it are re-examined.}}
+\column{0.49\textwidth}
+\stepkeep{2}{\begin{card}\algsize
+\begin{algorithmic}[1]
+\State $Q \gets$ runs of $S$
+\While{$Q \ne \emptyset$}
+  \State $r \gets$ pop($Q$)
+  \If{N1--N4 improve on $r$} apply; push neighbours \EndIf
+\EndWhile
+\end{algorithmic}\end{card}}
+\end{columns}
+\end{frame}
+
+%  GRASP
+\begin{frame}{GRASP}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\step{1}{Repeat \key{randomized greedy + local search} until the time limit; keep the best.\par\medskip}
+\step{2}{\textbf{Restricted candidate list} ($q$ is maximized):
+\[ \mathrm{RCL} = \{ c : q(c,S) \ge q^{\max} - \alpha (q^{\max} - q^{\min}) \} \]}
+\step{3}{With the bound $q^{\min} = 0$:
+\[ \mathrm{RCL} = \{ c : q(c,S) \ge (1-\alpha)\, q^{\max} \} \]
+\aside{The queue stops as soon as the best key is below $(1-\alpha)\,q^{\max}$.}\par}
+\column{0.49\textwidth}
+\stepkeep{1}{\begin{card}\algsize
+\begin{algorithmic}[1]
+\Require $\alpha$, time limit $t_{\max}$, seed
+\State $S^\ast \gets$ \textsc{null}; $it \gets 0$
+\Repeat
+  \State $it \gets it + 1$
+  \State $S \gets$ \Call{RandGreedy}{$\alpha$ if $it > 1$ else $0$}
+  \State $S \gets$ \Call{LocalSearch}{$S$}
+  \If{$E(S) < E(S^\ast)$} $S^\ast \gets S$ \EndIf
+\Until{time $\ge t_{\max}$}
+\State \Return $S^\ast$
+\end{algorithmic}\end{card}}
+\end{columns}
+\end{frame}
+
+%  instances
+\section{Instances}
+\begin{frame}{Instance generation}
+\step{1}{$L \in [2,6]$, \ $U = L + [2,10]$, \ $P_i \in [1,20]$ \quad \aside{(independent of $N$)}\par\medskip}
+\step{2}{\begin{callout}[blue]\textbf{Feasible by construction:} reference schedule ON$\times U$, OFF, ON$\times U$, \ldots{} with profit $P_{\text{ref}}$, and $T = \rho\, P_{\text{ref}}$, $\rho \in [0.3, 0.7]$.\end{callout}}
+\medskip
+\step{3}{%
+\begin{columns}[T]
+\column{0.48\textwidth}\begin{card}[equal height group=row6]\cardhead{Scalable family}$E_i \in [1,20]$ independent.\\ $N$ = 100k \ldots{} 400k, 3 seeds.\\ CPLEX time \key{grows with $N$}.\end{card}
+\column{0.48\textwidth}\begin{card}[equal height group=row6]\cardhead{Hard family}$E_i = P_i + 10$: energy $=$ profit $+\,10\cdot\#\text{ON}$.\\ $N$ = 250 \ldots{} 2\,000, 3 seeds.\\ \hl{Subset-sum structure}: hard for the LP.\end{card}
+\end{columns}}
+\end{frame}
+
+%  tuning
+\section{Results}
+\begin{frame}{Tuning of $\alpha$}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\centering\includegraphics[width=\linewidth]{tuning_alpha.pdf}
+\column{0.38\textwidth}
+\aside{Separate tuning set: 5 instances per family, $N = 2\,000$; 10 values of $\alpha$, 3 seeds, 30 s.}\par\medskip
+\begin{callout}\textbf{$\alpha = 0.01$:} lowest mean deviation overall, and the only value that always reached the best energy on the hard family.\end{callout}
+\end{columns}
+\end{frame}
+
+%  CPLEX
+\begin{frame}{CPLEX}
+\centering\includegraphics[width=0.82\textwidth]{cplex_time.pdf}\par
+\begin{columns}[T]
+\column{0.48\textwidth}\begin{callout}[blue]\textbf{Scalable:} 14/15 optimal, 11 s -- 9 min. One instance: \hl{no solution} in 30 min.\end{callout}
+\column{0.48\textwidth}\begin{callout}[red]\textbf{Hard:} 8/18 reach 30 min, with gap 0.02--0.15\%: good solutions, \key{no proof}.\end{callout}
+\end{columns}
+\end{frame}
+
+%  quality
+\begin{frame}{Quality: gap with respect to CPLEX}
+\centering\includegraphics[width=0.82\textwidth]{gap.pdf}\par
+\begin{columns}[T]
+\column{0.48\textwidth}\begin{callout}[blue]\textbf{Scalable:} greedy 5.7\%, LS 4.7\%, GRASP 4.7\%.\end{callout}
+\column{0.48\textwidth}\begin{callout}[teal]\textbf{Hard:} greedy 0.76\%, LS 0.57\%, GRASP \key{0.31\%}; 3 ties with CPLEX.\end{callout}
+\end{columns}
+\end{frame}
+
+%  time
+\begin{frame}{Time}
+\centering\includegraphics[width=0.82\textwidth]{time.pdf}\par
+\begin{callout}\textbf{$N = 400\,000$, seed 1:} CPLEX found no solution in 30 min; greedy found one in \key{22 s}, provably within \key{2.3\%} of the optimum (CPLEX root bound).\end{callout}
+\end{frame}
+
+%  conclusions
+\section{Conclusions}
+\begin{frame}{Conclusions}
+\begin{columns}[T]
+\column{0.31\textwidth}\begin{card}[equal height group=row11]\bignum{1}\cardhead{Compact model}Window constraints: $2N$ variables, $\le 3N{+}1$ constraints, tight LP.\end{card}
+\column{0.31\textwidth}\begin{card}[equal height group=row11]\bignum{2}\cardhead{Structure, not size}Difficulty for CPLEX comes from the subset-sum structure.\end{card}
+\column{0.31\textwidth}\begin{card}[equal height group=row11]\bignum{3}\cardhead{Complementary}Strong LP: CPLEX. Weak LP or little time: the heuristics.\end{card}
+\end{columns}\par\medskip
+\vspace{1mm}{\centering\aside{All solutions (CPLEX and heuristics) were validated with \texttt{checker.py}.}\par}
+\vfill
+\centering{\titlefont\fontsize{22}{26}\selectfont\color{navy} Thank you! Questions?}\par\vspace{4mm}
+\end{frame}
+
+\end{document}

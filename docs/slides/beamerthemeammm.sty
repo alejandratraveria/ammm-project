@@ -6,7 +6,7 @@
 \RequirePackage{transparent}
 \RequirePackage{booktabs}
 
-\IfFileExists{playfair.sty}{\RequirePackage[lining]{playfair}}{}
+\IfFileExists{PlayfairDisplay.sty}{\RequirePackage[lining]{PlayfairDisplay}}{}
 \RequirePackage[scaled=0.92]{helvet}
 \renewcommand{\familydefault}{\sfdefault}
 \newcommand{\titlefont}{\rmfamily}       
@@ -67,11 +67,11 @@
   \fi}
 
 \newtcolorbox{callout}[1][]{enhanced, colback=calloutbg, colframe=calloutfr, boxrule=0.8pt,
-  arc=2mm, left=3mm, right=3mm, top=1.5mm, bottom=1.5mm, fontupper=\small, #1}
+  arc=2mm, left=3mm, right=3mm, top=1.5mm, bottom=1.5mm, fontupper=\small\raggedright, #1}
 \tcbset{teal/.style={colback=tealbg, colframe=tealfr}, blue/.style={colback=bluebg, colframe=bluefr},
         red/.style={colback=redbg, colframe=redfr}}
 \newtcolorbox{card}[1][]{enhanced, colback=cardbg, colframe=cardfr, boxrule=0.6pt, arc=2mm,
-  left=2.5mm, right=2.5mm, top=2mm, bottom=2mm, fontupper=\small\raggedright, equal height group=cards, #1}
+        left=2.5mm, right=2.5mm, top=2mm, bottom=2mm, fontupper=\small\raggedright, #1}
 \newcommand{\cardhead}[1]{{\bfseries\color{navy}#1}\par\smallskip}
 \newcommand{\bignum}[1]{{\titlefont\bfseries\Huge\color{calloutfr}#1}\par}
 \newcommand{\key}[1]{{\bfseries\color{navy}#1}}
@@ -80,6 +80,7 @@
 
 \newcommand{\step}[2]{\alt<#1>{#2}{\onslide<#1->{\begin{transparent}{0.4}#2\end{transparent}}}}
 \newcommand{\stepkeep}[2]{\onslide<#1->{#2}}
+\newcommand{\stepall}[3]{\alt<#1,#2->{\onslide<#1->{#3}}{\onslide<#1->{\begin{transparent}{0.4}#3\end{transparent}}}}
 
 \AtBeginDocument{\addtobeamertemplate{background canvas}{\transfade[duration=0.3]}{}}
 
