@@ -46,10 +46,59 @@ CPLEX settings (first `execute` block of `project.mod`):
 - `workmem = 2048`, `nodefileind = 3` (search tree goes to disk above 2 GB)
 - default relative MIP gap tolerance (10^-4)
 
-### Heuristics *(to do)*
-```
-python3 heuristics/main.py <instance.dat> --algo {greedy,ls,grasp} [--alpha A] [--time S] [--seed K] -o <out.sol>
-```
+### Heuristics
+
+python3 heuristics/main.py <instance.dat> --algo {greedy,ls,grasp} [--strategy {first,best}] [--alpha A] [--time S] [--seed K] -o <out.sol>
+
+
+#### Command-line options
+
+| Option | Values | Description |
+|---|---|---|
+
+| ⁠ instance ⁠ | ⁠ .dat ⁠ path | Instance to solve. |
+
+| ⁠ --algo ⁠ | ⁠ greedy ⁠, ⁠ ls ⁠, ⁠ grasp ⁠ | Required. Selects the constructive heuristic, constructive heuristic plus local search, or GRASP. |
+
+| ⁠ --strategy ⁠ | ⁠ first ⁠, ⁠ best ⁠ | Local-search candidate policy. Default: ⁠ best ⁠. Ignored by ⁠ greedy ⁠. |
+
+| ⁠ --alpha ⁠ | float in ⁠ \[0, 1] ⁠ | GRASP restricted-candidate-list parameter. Default: ⁠ 0.01 ⁠. |
+
+| ⁠ --time ⁠ | seconds | Time limit passed to local search in ⁠ ls ⁠ mode or to the complete GRASP search. Default: ⁠ None ⁠; GRASP uses 60 seconds. |
+
+| ⁠ --seed ⁠ | integer | Seed used by GRASP's random generator. Default: ⁠ 0 ⁠. |
+
+| ⁠ -o ⁠, ⁠ --output ⁠ | ⁠ .sol ⁠ path | Required output file. Parent directories are created automatically. |
+
+
+Main.py exits with:
+\- ⁠ 0 ⁠: the solution is feasible;
+\- ⁠ 1 ⁠: the algorithm returned a structurally invalid or profit-deficient solution;
+\- ⁠ 2 ⁠: the instance is infeasible (no schedule can reach ⁠ T ⁠) or ⁠ T ⁠ cannot be reached.
+
+#### Greedy constructive heuristic
+
+[heuristics/greedy.py](heuristics/greedy.py) constructs a feasible schedule by adding one ON run at a time. At each step it prefers the run with the largest ratio
+⁠ min(run profit, remaining target profit) / run energy ⁠. A run is considered only if it does not overlap or touch an existing run and the remaining free periods can still provide enough profit to reach ⁠ T ⁠. The construction stops once the schedule reaches ⁠ T ⁠.
+
+Greedy is deterministic: the same instance always produces the same result.
+
+#### Local search
+
+[heuristics/local_search.py](heuristics/local_search.py) starts from the greedy solution and tries to reduce its total energy. It accepts only moves that strictly reduce energy and keep the schedule feasible, including profit of at least ⁠ T ⁠. A move may increase the schedule's profit.
+
+The search considers these neighborhoods in order:
+
+| Neighborhood | Move |
+|---|---|
+| ⁠ N1 ⁠ | Remove a run. |
+| ⁠ N2 ⁠ | Replace a run with another run that fits between its neighboring runs. This includes shrinking, extending, or shifting the run. |
+| ⁠ N3 ⁠ | Merge two consecutive runs into one run. |
+| ⁠ N4 ⁠ | Split a run by switching OFF a block of at least one period in its interior. |
+
+For each run, the search uses the first neighborhood (⁠ N1 ⁠ to ⁠ N4 ⁠) where it finds an improving move. ⁠ --strategy best ⁠ chooses the best improving move found within that neighborhood; ⁠ --strategy first ⁠ takes the first improving move found. The search ends when no improving move remains or when ⁠ --time ⁠ is reached. If the time limit is reached, it returns the feasible solution found so far.
+
+Local search are deterministic for the same instance and strategy. 
 
 ### Instance generator
 ```
