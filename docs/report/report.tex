@@ -550,11 +550,17 @@ in 5, and larger values bring no improvement at all. Our explanation is that wit
 runs have very similar ratios $P(c)/E(c)$, so even a small $\alpha$ lets a large share of them into the
 list.
 
-So, in the rest of the experiments GRASP is run with $\alpha = 0.01$. Besides, over both families together
-it has the lowest mean deviation (0.072\,\%, against 0.084\,\% for $\alpha = 0.02$), it is the only
-value that always reached the best energy on the hard family, and its neighbour 0.02 is almost as good,
-so a small change in $\alpha$ would not change the conclusions. It is the default value of
-\texttt{-{}-alpha} in \texttt{heuristics/main.py}.
+So, in the rest of the experiments GRASP is run with $\alpha = 0.01$ (Section~\ref{sec:tuning}) and stops 
+after a time limit that depends on the family: 30~s for the hard family, the same limit used for tuning, 
+and $N/1000$~s for the scalable family (from 100~s for $N = 100\,000$ to 400~s for $N = 400\,000$). A fixed 
+limit would not be meaningful for the scalable family: on the largest instances a single construction followed 
+by local search takes about 25~s, so with 30~s GRASP would complete only one or two iterations. Scaling the 
+limit with $N$ keeps the number of iterations of the same order for all sizes (between 12 and 46 in our runs). 
+The limit is checked at the end of each iteration, so the iteration in progress is always completed: this added 
+at most 0.03~s to the 30~s limit of the hard family, and at most 20~s (5\%) to the limits of the scalable family. 
+Since GRASP is randomized, every instance is solved with three seeds (1, 2, 3); we report the mean energy over 
+the seeds and, when relevant, the best one. Greedy and greedy + local search are deterministic and are run once 
+per instance.
 
 % ============================================================
 \section{Results}

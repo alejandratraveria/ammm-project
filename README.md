@@ -23,7 +23,13 @@ checker.py           official checker
 
 ## Requirements
 - IBM ILOG CPLEX Optimization Studio 22.x (`oplrun`)
-- Python ≥ 3.10 (standard library only)
+- Python ≥ 3.10. The algorithms use only the standard library.
+- `matplotlib` only for the figures (`scripts/plots.py`). With a Homebrew Python, install it in a virtual environment:
+  ```
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install matplotlib
+  ```
 
 ## How to run
 
@@ -85,7 +91,29 @@ Use `--oplrun <path>` if `oplrun` is not in the PATH.
 
 Machine: <CPU>, 18 GB RAM, CPLEX 22.2, Python 3.x.
 
-### Experiments - Heuristics *(to do)*
+### Experiments - heuristics
+
+**Tuning of α** (see `docs/report`, Section 6):
+```
+python3 heuristics/tune_alpha.py instances/tuning/*.dat --time 30 --csv results/tuning_alpha.csv
+```
+
+**Comparison with CPLEX** (same instances as the CPLEX experiments):
+```
+python3 heuristics/run_heuristics.py instances/gen_*.dat --csv results/heuristics.csv
+```
+For every instance it runs greedy, greedy + local search and GRASP (α = 0.01, seeds 1, 2, 3)
+through `main.py`, validates every solution with `checker.py`, writes it to
+`solutions/{greedy,ls,grasp}/` and appends a row to the CSV. GRASP time limit: 30 s for the hard
+family (`--time-hard`) and N/1000 s for the scalable family (`--time-per-period 0.001`).
+Rows already in the CSV are skipped, so an interrupted run can be resumed.
+
+### Figures
+```
+python3 scripts/plots.py
+```
+Reads the CSVs in `results/` and writes the figures of the report to `docs/report/figures/`
+(PDF for the report, PNG for the slides). It also prints the summary of the gaps.
 
 ### Checking solutions
 ```
