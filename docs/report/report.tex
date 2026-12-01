@@ -5,7 +5,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
 \usepackage{geometry}
-\geometry{a4paper, margin=2.5cm}
+\geometry{a4paper, margin=2cm}
 \usepackage{graphicx}
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
@@ -37,9 +37,9 @@
 
 % Headings
 \titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\thesection\enspace}{0pt}{}[\vspace{3pt}{\color{rulegray}\titlerule[0.6pt]}]
-\titlespacing*{\section}{0pt}{2.5em}{1.2em}
 \titleformat{\subsection}{\sffamily\large\bfseries\color{accent}}{\thesubsection\enspace}{0pt}{}
-\titlespacing*{\subsection}{0pt}{1.6em}{0.6em}
+\titlespacing*{\section}{0pt}{1.4em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1em}{0.4em}
 \usepackage{needspace}
 \usepackage{titletoc}
 \titlecontents{section}[1.5em]{\addvspace{4pt}}{\contentslabel{1.5em}}{\hspace*{-1.5em}}{\hspace{0.5em}{\color{rulegray}\titlerule*[0.7em]{.}}\hspace{0.5em}\contentspage}
@@ -48,7 +48,7 @@
 \newcommand{\todo}[1]{{\color{red}\sffamily [TODO: #1]}}
 
 % Lists, tables, captions
-\setlist{itemsep=5pt, topsep=6pt, parsep=0pt}
+\setlist{itemsep=2pt, topsep=3pt, parsep=0pt}
 \setlist[itemize]{label={\color{accent}\small\textbullet}}
 \arrayrulecolor{rulegray}
 \renewcommand{\arraystretch}{1.25}
@@ -58,7 +58,7 @@
 % Highlighted results
 \newtcolorbox{keyresult}{enhanced, breakable, colback=tint, colframe=tint, boxrule=0pt,
     sharp corners, left=10pt, right=10pt, top=6pt, bottom=6pt,
-    borderline west={2.5pt}{0pt}{accent}, before skip=14pt, after skip=14pt}
+    borderline west={2.5pt}{0pt}{accent}, before skip=8pt, after skip=8pt}
 
 % Header and footer
 \fancyhf{}
@@ -120,12 +120,12 @@
 \newpage
 \pagenumbering{arabic}
 \renewcommand{\normalsize}{%
-    \fontsize{10.5}{15}\selectfont
+    \fontsize{10}{13}\selectfont
     \setlength{\abovedisplayskip}{10pt plus 2pt minus 4pt}%
     \setlength{\belowdisplayskip}{10pt plus 2pt minus 4pt}}
 \normalsize
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.8em plus 0.2em}
+\setlength{\parskip}{0.5em plus 0.1em}
 
 {\setlength{\parskip}{2pt}\tableofcontents}
 \newpage
@@ -169,95 +169,37 @@ A solution is reported as the list of its runs, one pair \texttt{a b} per line.
 \section{Integer linear programming model}
 \label{sec:ilp}
 
-The parameters $N, L, U, T, E_i, P_i$ are those of Section~\ref{sec:problem}.
+\para{Variables.} The natural decision is whether the machine is ON in each period, so we use $x_i \in \{0,1\}$, equal to 1 iff the machine is ON in period $i$. The objective and the profit requirement are then linear, and the whole difficulty lies in the run-length rules, which concern \emph{consecutive} periods. A run is too long iff some $U+1$ consecutive periods are all ON, which can be checked with $x$ alone. Whether a run is too short, however, depends on \emph{where it started}, which $x$ does not express directly. We therefore add $s_i \in \{0,1\}$, equal to 1 if a run starts in period $i$ ($x_{i-1} = 0$, $x_i = 1$). The condition ``OFF before period 1'' is modeled by the constant $x_0 = 0$. No variables are needed for the end of the runs.
 
-\subsection*{Choice of variables}
+\para{Model.}
+\begin{align}
+    \min \quad & \textstyle\sum_{i=1}^{N} E_i\, x_i \label{eq:obj} \\
+    \text{s.t.} \quad
+    & s_i \ge x_i - x_{i-1} && i = 1, \dots, N \quad (x_0 = 0) \label{eq:start} \\
+    & \textstyle\sum_{k=\max(1,\, i-L+1)}^{i} s_k \le x_i && i = 1, \dots, N \label{eq:minrun} \\
+    & s_i = 0 && i = N-L+2, \dots, N \label{eq:end} \\
+    & \textstyle\sum_{j=i}^{i+U} x_j \le U && i = 1, \dots, N-U \label{eq:maxrun} \\
+    & \textstyle\sum_{i=1}^{N} P_i\, x_i \ge T \label{eq:profit} \\
+    & x_i,\, s_i \in \{0,1\} && i = 1, \dots, N \notag
+\end{align}
 
-The natural decision of the problem is whether the machine is ON or OFF in each period, so we introduce
-\[
-    x_i \in \{0,1\}, \qquad x_i = 1 \iff \text{the machine is ON in period } i, \qquad i = 1, \dots, N.
-\]
-With these variables the objective and the profit requirement are immediately linear, the energy consumed is $\sum_i E_i x_i$ and the profit obtained is $\sum_i P_i x_i$. The difficulty of the problem lies entirely in the run-length rules, which do not talk about single periods but about \emph{consecutive} ones.
+\eqref{eq:start} forces $s_i = 1$ when a run starts in $i$: the right-hand side is 1 only for $(x_{i-1}, x_i) = (0, 1)$, and 0 or $-1$ otherwise. Since $x_0 = 0$, a run starting in period 1 is also detected.
 
-The two rules are not equally easy to express with $x$ alone. Whether a run is too long can be decided by looking at the schedule alone, a run is longer than $U$ if and only if some $U+1$ consecutive periods are all ON. Whether a run is too short, however, depends on \emph{where the run started}. A period that is ON does not require its successors to be ON if its run started long ago, but it does if the run has just started. Since the start of a run is exactly the information we are missing, we add a second family of variables:
-\[
-    s_i \in \{0,1\}, \qquad s_i = 1 \iff \text{a run starts in period } i \;\; (x_{i-1} = 0 \text{ and } x_i = 1), \qquad i = 1, \dots, N.
-\]
-The boundary condition ``OFF before period 1'' is modeled by the constant $x_0 = 0$. We do not need variables for the \emph{end} of a run: as shown below, the maximum length is handled with $x$ alone, and the minimum length only needs the starts.
+\eqref{eq:minrun} enforces the minimum run length. The direct translation, ``if a run starts in $a$, then $x_j \ge s_a$ for $j = a, \dots, a+L-1$'', needs about $NL$ constraints. Looking instead at a single period $i$, the starts that force it ON are those in $\{i-L+1, \dots, i\}$, and in a feasible schedule at most one of them is active (two starts are more than $L$ periods apart), so they can be added up in one constraint per period. If a run starting in $a$ ended in some $b < a+L-1$, the constraint for $i = b+1$ would read $1 \le x_{b+1} = 0$.
 
-\subsection*{Objective function}
-\begin{equation}
-    \min \; \sum_{i=1}^{N} E_i\, x_i
-    \label{eq:obj}
-\end{equation}
+\eqref{eq:end} handles the end of the horizon: since \eqref{eq:minrun} only exists up to period $N$, a run starting in one of the last $L-1$ periods would otherwise never be checked (e.g.\ with $L = 3$, a run of length 1 starting in period $N$). For $L = 1$ the constraint disappears.
 
-\subsection*{Constraints}
-
-\para{Linking $s$ to $x$.} A run starts in period $i$ exactly when $x_i - x_{i-1} = 1$. We impose
-\begin{equation}
-    s_i \ge x_i - x_{i-1} \qquad i = 1, \dots, N \quad (x_0 = 0).
-    \label{eq:start}
-\end{equation}
-In the four possible cases of $(x_{i-1}, x_i)$, the right-hand side is $1$ only for $(0, 1)$, which forces $s_i = 1$. In the other cases it is $0$ or $-1$ and the constraint is not binding. Because $x_0 = 0$, a run that starts in period 1 is also detected. Note that we only bound $s$ from \emph{below}. We discuss below why upper bounds such as $s_i \le x_i$ are not needed.
-
-\para{Minimum run length.} The rule says: if a run starts in period $a$, the machine must be ON in periods $a, a+1, \dots, a+L-1$. The most direct translation is one constraint per start and per period of its window, $x_j \ge s_a$ for $j = a, \dots, a+L-1$, which gives about $N L$ constraints. We can do better by looking at the rule from the point of view of a single period $i$: the starts that force $i$ to be ON are exactly those in the window $\{i-L+1, \dots, i\}$. Moreover, in a feasible schedule two starts are always more than $L$ periods apart (a run of length at least $L$ plus at least one OFF period), so at most one of these starts can be active. Therefore all of them can be added up in a single constraint per period:
-\begin{equation}
-    \sum_{k=\max(1,\, i-L+1)}^{i} s_k \le x_i \qquad i = 1, \dots, N.
-    \label{eq:minrun}
-\end{equation}
-If a run starts in $a$, the window of every period $i \in \{a, \dots, a+L-1\}$ contains $a$, so all these periods must be ON. If the run ended too early, in a period $b < a + L - 1$, then the constraint for $i = b+1$ would read $1 \le x_{b+1} = 0$, which is infeasible. This formulation uses only $N$ constraints, and Section~\ref{sec:ilp-remarks} explains why it is also stronger than the alternatives.
-
-\para{OFF after period $N$.} Constraint \eqref{eq:minrun} only exists for periods $i \le N$. A run starting in the last $L-1$ periods would therefore never be checked beyond the horizon: for instance, with $L = 3$ a run could start in period $N$ and last a single period. Since the machine must be OFF after $N$, such starts are forbidden explicitly:
-\begin{equation}
-    s_i = 0 \qquad i = N-L+2, \dots, N.
-    \label{eq:end}
-\end{equation}
-Together with \eqref{eq:start}, this prevents the machine from being switched ON in these periods, so the last run also has length at least $L$. For $L = 1$ the index set is empty and the constraint disappears.
-
-\para{Maximum run length.} As observed above, a run is longer than $U$ if and only if some $U+1$ consecutive periods are all ON. We therefore require every window of $U+1$ periods to contain at least one OFF period:
-\begin{equation}
-    \sum_{j=i}^{i+U} x_j \le U \qquad i = 1, \dots, N-U.
-    \label{eq:maxrun}
-\end{equation}
-A run of length greater than $U$ would contain a window with $U+1$ ON periods, violating \eqref{eq:maxrun}. Conversely, if all runs have length at most $U$, every window of $U+1$ periods contains an OFF period. The boundary condition after period $N$ needs no special treatment here: a run ending in period $N$ is checked by the last window $\{N-U, \dots, N\}$, and if $U = N$ there are no windows at all, which is correct because no run can be longer than the horizon.
-
-\para{Minimum profit.}
-\begin{equation}
-    \sum_{i=1}^{N} P_i\, x_i \ge T.
-    \label{eq:profit}
-\end{equation}
-
-\para{Domains.} $x_i, s_i \in \{0,1\}$ for $i = 1, \dots, N$. The model has $2N$ binary variables and at most $3N + 1$ constraints.
+\eqref{eq:maxrun} requires an OFF period in every window of $U+1$ periods, which is equivalent to all runs having length at most $U$. The last window also covers a run ending in period $N$, and if $U = N$ there are no windows, as no run can exceed the horizon. Finally, \eqref{eq:profit} is the profit threshold. The model has $2N$ binary variables and at most $3N+1$ constraints.
 
 \subsection{Remarks on the formulation}
 \label{sec:ilp-remarks}
 
-\para{Why $s$ needs no upper bounds.} Constraint \eqref{eq:start} forces $s_i = 1$ at every real start, but it does not prevent $s_i = 1$ where no run starts (a ``phantom'' start). It is natural to ask whether the constraints $s_i \le x_i$ and $s_i \le 1 - x_{i-1}$ should be added to define $s$ exactly. They are not needed, for the following reasons.
-\begin{itemize}
-    \item $s_i \le x_i$ is already implied by \eqref{eq:minrun}, because the window of period $i$ contains $s_i$ itself.
-    \item A phantom start can only make the model \emph{more} restrictive, never less. Constraints \eqref{eq:minrun} and \eqref{eq:end} are upper bounds on $s$, so setting some $s_i$ to 1 can only tighten them. The real starts are always forced by \eqref{eq:start}, so for any feasible $(x, s)$, the schedule $x$ satisfies all the run-length rules.
-    \item No valid schedule is lost: for every valid $x$, the exact values $s_i = \max(0, x_i - x_{i-1})$ satisfy all constraints.
-\end{itemize}
-Hence the set of schedules $x$ accepted by the model is exactly the set of valid schedules. Since the objective depends only on $x$, the optimal value is the same, and the extra constraints would only add $2N$ redundant rows. This argument does not rely on the objective function, $s$ does not appear in it, so minimizing energy puts no pressure on $s$ at all.
+\para{No upper bounds on $s$.} \eqref{eq:start} only bounds $s$ from below, so a ``phantom'' start ($s_i = 1$ without a real start) is possible, and one may ask whether $s_i \le x_i$ and $s_i \le 1 - x_{i-1}$ are needed. They are not. The first one is implied by \eqref{eq:minrun}, whose window for period $i$ contains $s_i$. As for phantom starts, \eqref{eq:minrun} and \eqref{eq:end} are upper bounds on $s$, so a phantom start can only make the model more restrictive, while real starts are always forced by \eqref{eq:start}: any feasible $x$ is therefore a valid schedule. Conversely, every valid schedule is feasible with $s_i = \max(0, x_i - x_{i-1})$. The model thus accepts exactly the valid schedules, and since the objective depends only on $x$, the extra $2N$ constraints would be redundant. Note that this does not rely on the objective, which does not involve $s$.
 
-\para{Why this formulation of the minimum run length.} Before choosing \eqref{eq:minrun}, we compared two other natural ways of modeling the minimum run length, both using only the variables $x$.
-\begin{itemize}
-    \item A \emph{disaggregated} formulation states, for each possible start $i$ and each period $j$ of its window, that ``if a run starts in $i$, then $j$ is ON'':
-          \[
-              x_i - x_{i-1} \le x_j \qquad i = 2, \dots, N-L+1, \quad j = i, \dots, i+L-1.
-          \]
-          It is correct, but it needs $O(NL)$ constraints.
-    \item An \emph{aggregated} formulation groups the window of each start into one constraint:
-          \[
-              \textstyle\sum_{j=i}^{i+L-1} x_j \ge L\, (x_i - x_{i-1}) \qquad i = 2, \dots, N-L+1.
-          \]
-          It only needs $O(N)$ constraints, but its LP relaxation is weak. With fractional values, a start of size $\varepsilon$ only requires the $L$ periods of its window to add up to $L\varepsilon$, which can be achieved by spreading small values over the window instead of keeping each period ON.
-\end{itemize}
-Formulation \eqref{eq:minrun} combines the advantages of both, it has only $N$ constraints, like the aggregated one, and its LP relaxation is at least as tight as that of the disaggregated one. It is the window formulation of minimum up-time constraints used in unit commitment problems, which is known to describe the convex hull of these constraints (Rajan and Takriti, 2005). A tighter LP relaxation gives CPLEX a better lower bound at the root node, and therefore less branching.
+\para{Choice of formulation.} We compared \eqref{eq:minrun} with two natural formulations using only $x$: a \emph{disaggregated} one, $x_i - x_{i-1} \le x_j$ for each $i$ and $j = i, \dots, i+L-1$, which needs $O(NL)$ constraints, and an \emph{aggregated} one, $\sum_{j=i}^{i+L-1} x_j \ge L(x_i - x_{i-1})$, which needs $O(N)$ constraints but has a weak LP relaxation (a fractional start $\varepsilon$ only requires the window to add up to $L\varepsilon$). \eqref{eq:minrun} has only $N$ constraints and an LP relaxation at least as tight as the disaggregated one: for every start $k$ in the window of period $j$, \eqref{eq:start} and \eqref{eq:minrun} give $x_k - x_{k-1} \le s_k \le \sum_{k'} s_{k'} \le x_j$, so every disaggregated constraint is implied.
 
-\para{Output of the solution.} The OPL implementation writes the solution as the \emph{maximal} runs of $x$, one pair \texttt{a b} per line. This matters because the checker does not merge touching runs, a schedule reported as \texttt{1 2} and \texttt{3 4} would be accepted even though it is in fact a single run of length 4, which could exceed $U$. Writing maximal runs guarantees that what the checker validates is the actual schedule.
+\para{Output and validation.} The OPL code writes the \emph{maximal} runs of $x$, one pair \texttt{a b} per line: the checker does not merge touching runs such as \texttt{1 2} and \texttt{3 4}, which together could exceed $U$. The model reached the optimal value of the reference solution on the six instances of the statement, and all solutions were accepted by \texttt{checker.py}.
 
-\para{Validation.} The model was solved with CPLEX on the six instances provided with the statement. It obtained the optimal value of the reference solution in all of them, and all solutions were accepted by \texttt{checker.py}.
 % ============================================================
 \section{Meta-heuristics}
 \label{sec:heuristics}
@@ -371,69 +313,28 @@ command line, so every run can be reproduced.
 \section{Instance generation}
 \label{sec:instances}
 
-To compare CPLEX with the meta-heuristics we need instances of increasing size. We implemented a random instance generator (\texttt{generator.py}) that, given a size $N$ and a random seed, writes an instance in the same \texttt{.dat} format as the ones provided with the statement. We designed it with three requirements in mind:
-\begin{enumerate}
-    \item \textbf{Reproducibility:} the same $N$ and seed must always produce the same instance, so that every experiment can be repeated.
-    \item \textbf{Feasibility:} every generated instance must have at least one feasible solution. An infeasible instance is useless for comparing algorithms, since there is no solution quality to compare.
-    \item \textbf{Controlled difficulty:} we need instances that take CPLEX between 1 and 30 minutes, so the difficulty must be adjustable.
-\end{enumerate}
-All random choices use a single pseudo-random generator initialized with the seed, which guarantees reproducibility.
+Our generator (\texttt{generator.py}) takes a size $N$ and a seed and writes an instance in the format of the statement. We required it to be \emph{reproducible} (all random choices come from one generator initialized with the seed), to produce only \emph{feasible} instances, which are the only ones useful for comparing algorithms, and to have an \emph{adjustable difficulty}, so as to reach CPLEX times between 1 and 30 minutes.
 
-\subsection*{Run lengths $L$ and $U$}
+\para{Run lengths and profits.} We draw $L \sim \mathcal{U}[2, 6]$ and $U = L + \delta$ with $\delta \sim \mathcal{U}[2, 10]$, capped at $N$, and $P_i \sim \mathcal{U}[1, 20]$. The run lengths do not depend on $N$ on purpose: they are properties of the machine, and an early version that drew them in $[1, N]$ produced trivial instances for large $N$ (e.g.\ $L = 979$ for $N = 1\,000$, which allows a single run). $L \ge 2$ and $U - L \ge 2$ ensure that both rules actually constrain the solution.
 
-We draw $L$ uniformly in $[2, 6]$ and $U = L + \delta$ with $\delta$ uniform in $[2, 10]$, both capped at $N$. The ranges do not depend on $N$ on purpose. The minimum and maximum run lengths are properties of the machine, not of the planning horizon. Moreover, an early version of the generator drew them in $[1, N]$, and for large $N$ this produced values such as $L = 979$ with $N = 1000$: the machine could then run at most once, the number of feasible schedules collapsed, and the instance became trivial regardless of its size. We also chose $L \ge 2$, so that the minimum run length actually constrains the solution, and $U - L \ge 2$, so that runs of several different lengths are possible.
+\para{Feasibility by construction.} Bounding $T$ by $\sum_i P_i$ is not enough, because the maximum run length prevents keeping the machine always ON. The generator therefore builds a reference schedule that is valid by construction (ON for $U$ periods, OFF for one, and so on, dropping the last run if the horizon cuts it below $L$), computes its profit $P_{\text{ref}}$, and sets $T = \operatorname{round}(\rho\, P_{\text{ref}})$ with $\rho \sim \mathcal{U}[0.3, 0.7]$. Since the reference schedule reaches $T$, \textbf{every instance is feasible}; the bounds on $\rho$ avoid both trivial and very tight thresholds.
 
-\subsection*{Profits $P$}
+\para{Energies and difficulty.} Energies can be independent, $E_i \sim \mathcal{U}[1, 20]$ (default), correlated, $E_i = \max(1, P_i + \eta_i)$ with $\eta_i \sim \mathcal{U}[-5, 5]$, or strongly correlated, $E_i = P_i + K$. With independent or correlated energies, CPLEX solved every instance at the root node, in about 3~s for $N = 20\,000$, with a time growing linearly in $N$: some periods are clearly more convenient than others, and the LP relaxation identifies them. With $E_i = P_i + K$, instead, the energy of a schedule is its profit plus $K$ times its number of ON periods, so the problem amounts to reaching $T$ as exactly as possible with few ON periods. Like a subset-sum problem, many schedules then have almost the same energy and the LP relaxation cannot discriminate between them; this is also why strongly correlated instances are the hardest ones for the knapsack problem. With $K = 10$, CPLEX could not prove optimality in 30 minutes for some instances with only $N = 500$.
 
-Profits are drawn uniformly in $[1, 20]$, a range similar to that of the example in the statement. Only the ratios between profits and energies matter for the optimization, so the absolute scale is not important.
-
-\subsection*{Profit threshold $T$}
-
-The threshold is the most delicate parameter. If $T$ is too high the instance is infeasible, and if it is too low the optimal solution is almost empty and the problem becomes trivial. Bounding $T$ by the total profit $\sum_i P_i$ is not enough to ensure feasibility, because the maximum run length prevents keeping the machine ON in all periods.
-
-To guarantee feasibility, the generator first builds a \emph{reference schedule} that is valid by construction: ON for $U$ periods, OFF for one period, and so on until the end of the horizon. Every run of this schedule has length $U \in [L, U]$, and consecutive runs are separated by an OFF period. Only the last run may be cut short by the end of the horizon; if its length is smaller than $L$, it is dropped. Let $P_{\text{ref}}$ be the profit of this schedule. The threshold is then set to
-\[
-    T = \operatorname{round}\big(\rho \cdot P_{\text{ref}}\big), \qquad \rho \sim \mathcal{U}[0.3,\, 0.7].
-\]
-Since the reference schedule is feasible and its profit is $P_{\text{ref}} \ge T$, \textbf{every generated instance is feasible}. The bounds on $\rho$ avoid both trivial instances ($\rho$ close to 0) and instances where very few schedules reach the threshold ($\rho$ close to 1).
-
-\subsection*{Energies $E$ and difficulty}
-
-The generator supports three ways of drawing the energies:
-\begin{itemize}
-    \item \textbf{Independent} (default): $E_i \sim \mathcal{U}[1, 20]$, independently of $P_i$.
-    \item \textbf{Correlated} (\texttt{--correlated}): $E_i = \max(1, P_i + \eta_i)$, with noise $\eta_i \sim \mathcal{U}[-5, 5]$.
-    \item \textbf{Strongly correlated} (\texttt{--strong K}): $E_i = P_i + K$, with a fixed constant $K$.
-\end{itemize}
-
-We started with independent energies and solved instances of increasing size with CPLEX. These instances turned out to be very easy: CPLEX solved all of them at the root node, without branching, and the time grew roughly linearly with $N$. Even with $N = 20\,000$ it needed only about 3 seconds. Correlated energies did not change this behavior. With independent or noisy energies, some periods are clearly more convenient than others (high profit for little energy), and the LP relaxation already identifies them.
-
-The strongly correlated case behaves very differently. If $E_i = P_i + K$, the energy of a schedule is
-\[
-    \sum_i E_i x_i \;=\; \sum_i P_i x_i \;+\; K \sum_i x_i,
-\]
-that is, its profit plus $K$ times its number of ON periods. Minimizing energy subject to $\sum_i P_i x_i \ge T$ therefore amounts to reaching the threshold as \emph{exactly} as possible while using few ON periods. This is similar to a subset-sum problem: many different schedules have almost the same energy, and the LP relaxation cannot discriminate between them. This is the same reason why strongly correlated instances are known to be the hardest ones for the knapsack problem. With $K = 10$, CPLEX was unable to prove optimality within 30 minutes for some instances with only $N = 500$ periods, while other instances of the same size were solved in less than a second.
-
-\subsection*{Two families of instances}
-
-These observations led us to generate two families of instances, which test the algorithms in different regimes:
-\begin{itemize}
-    \item \textbf{Scalable family} (independent energies). The CPLEX time grows steadily with $N$, so it can be controlled through the size. This family covers the requested range of 1 to 30 minutes and shows how the algorithms scale.
-    \item \textbf{Hard family} (strongly correlated energies, $K = 10$). The CPLEX time depends much more on the particular instance than on its size: an instance is either solved in seconds or CPLEX gets stuck proving optimality. This family shows how the algorithms behave when the exact method struggles.
-\end{itemize}
-Because the difficulty varies considerably between instances of the same size, we generated three instances (seeds 1, 2, 3) for each size, and we report results for each of them. Table~\ref{tab:families} summarizes both families.
+\para{Two families.} We therefore use two families (Table~\ref{tab:families}). In the \emph{scalable} family, CPLEX time grows steadily with $N$, which lets us cover the range of 1 to 30 minutes and study scalability. In the \emph{hard} family, it depends much more on the instance than on its size, which shows how the algorithms behave when the exact method struggles. Since difficulty varies between instances of the same size, we generate three instances (seeds 1--3) per size.
 
 \begin{table}[htbp]
     \centering
-    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l c@{}}
+    \small
+    \begin{tabular}{@{}l l l c@{}}
         \toprule
         \textbf{Family} & \textbf{Energies} & \textbf{Sizes $N$} & \textbf{Seeds} \\
         \midrule
         Scalable & $E_i \sim \mathcal{U}[1, 20]$ & 100\,000, 150\,000, 200\,000, 300\,000, 400\,000 & 1, 2, 3 \\
         Hard     & $E_i = P_i + 10$              & 250, 500, 750, 1\,000, 1\,500, 2\,000         & 1, 2, 3 \\
         \bottomrule
-    \end{tabular*}
-    \caption{Instance families used in the experiments (15 + 18 instances)}
+    \end{tabular}
+    \caption{Instance families used in the experiments (15 + 18 instances).}
     \label{tab:families}
 \end{table}
 
@@ -441,20 +342,16 @@ Because the difficulty varies considerably between instances of the same size, w
 \section{Experimental setup}
 \label{sec:setup}
 
-\para{Machine.} All experiments were run on the same computer: an Apple Mackbook Pro with the M3 Pro processor (11 CPU cores), 18~GB of RAM, macOS. The ILP model was solved with IBM ILOG CPLEX Optimization Studio 22.2 through the command-line tool \texttt{oplrun}, and the meta-heuristics were run with Python 3.13.1. Running everything on a single machine is necessary for the computation times to be comparable.
+\para{Machine.} All experiments were run on the same computer, so that times are comparable: an Apple MacBook Pro with an M3 Pro processor (11 cores) and 18~GB of RAM, with IBM ILOG CPLEX 22.2 (through \texttt{oplrun}) and Python 3.13.1.
 
-\para{CPLEX settings.} The following parameters are set in the pre-processing block of the OPL model:
-\begin{itemize}
-    \item \textbf{One thread} (\texttt{threads = 1}). By default CPLEX uses all available cores (11 on our machine). We restrict it to a single thread for two reasons. First, our meta-heuristics are single-threaded, so this makes the comparison fair. Second, the measured times no longer depend on the number of cores of the machine. As a side effect, the memory usage also decreased considerably: on an instance with $N = 200\,000$, from 5.1~GB with 11 threads to 2.6~GB with one.
-    \item \textbf{Time limit of 30 minutes} (\texttt{tilim = 1800}). Some instances of the hard family cannot be solved to optimality in reasonable time: in a preliminary run, CPLEX was still running after more than 20 minutes on an instance with $N = 1\,000$. When the limit is reached, CPLEX returns the best solution found so far together with its optimality gap, which we also record.
-    \item \textbf{Node files} (\texttt{workmem = 2048}, \texttt{nodefileind = 3}). In the same preliminary run, the branch-and-bound tree grew to almost 13~GB of RAM. With these settings, once the tree exceeds 2~GB its nodes are stored compressed on disk, so that long runs cannot exhaust the memory of the machine.
-    \item \textbf{Default optimality tolerance.} We kept the default relative MIP gap tolerance of $10^{-4}$. A solution reported as optimal is therefore within 0.01\% of the optimum, which is negligible for our comparison.
-\end{itemize}
+\para{CPLEX settings.} CPLEX runs with \textbf{a single thread}, so that the comparison with our single-threaded heuristics is fair and the times do not depend on the number of cores; as a side effect, memory usage halved (from 5.1 to 2.6~GB for $N = 200\,000$). The \textbf{time limit is 30 minutes}: in a preliminary run, CPLEX was still running after 20 minutes on a hard instance with $N = 1\,000$, with a search tree of almost 13~GB. For the same reason, nodes are stored compressed on disk once the tree exceeds 2~GB (\texttt{workmem}, \texttt{nodefileind}). We kept the default relative optimality tolerance of $10^{-4}$.
 
-\para{Time measurements.} For CPLEX we report the solving time given in its log (\textit{Total (root+branch\&cut)}), which excludes the time needed by OPL to read the data and build the model. We also record the deterministic time in \emph{ticks}, a measure of the work performed by CPLEX that, unlike seconds, does not depend on the load of the machine (this proved useful in practice since the computer went to sleep during one of the long runs, and comparing ticks with seconds allowed us to check which measurements had been affected).
-For the meta-heuristics, times are wall-clock times measured inside the program with \texttt{time.perf\_counter()}, from the moment the instance has been read until the final solution is available, so reading the instance and writing the solution are not included. GRASP stops after a time limit of \todo{Sarah: $t_{\max}$}~s with $\alpha = 0.01$ (Section~\ref{sec:tuning}); the limit is checked at the end of each iteration, so the iteration in progress is always completed (in our runs this added at most 1.6~s to a 30~s limit). Since GRASP is randomized, every instance is solved with three seeds (1, 2, 3) and we report \todo{Sarah: the mean and the best} energy.
+\para{Time measurements.} For CPLEX we report the solving time of its log, which excludes reading the data and building the model, and also its deterministic time in \emph{ticks}, which does not depend on the load of the machine (it allowed us to detect a run affected by the computer going to sleep). For the heuristics we measure the wall-clock time from the moment the instance has been read until the solution is available.
 
-\para{Automation and validation.} The CPLEX experiments were run with a script (\texttt{run\_cplex.py}) that, for each instance, calls \texttt{oplrun}, extracts the objective value, the status, the gap and the times from its output, writes the solution file and runs \texttt{checker.py} on it. One row per instance is appended to a CSV file, which is later used to produce the tables and figures. \textbf{Every solution reported in this document, obtained either with CPLEX or with the meta-heuristics, was validated with \texttt{checker.py}.}
+GRASP is run with $\alpha = 0.01$ (Section~\ref{sec:tuning}) and a time limit of 30~s for the hard family and $N/1000$~s for the scalable one (100 to 400~s). A fixed limit would not make sense for the scalable family, where one construction plus local search takes up to 25~s; scaling it with $N$ keeps the number of iterations of the same order (12 to 46). The limit is checked at the end of each iteration, which added at most 0.03~s to the hard limit and 20~s (5\%) to the scalable ones. GRASP is run with three seeds per instance and we report the mean energy; greedy and greedy + local search are deterministic and run once.
+
+\para{Automation and validation.} The experiments are run by scripts that call CPLEX or the heuristics on every instance, write the solutions, and store the results in CSV files used for the tables and figures. \textbf{Every solution reported in this document, from CPLEX or from the meta-heuristics, was validated with \texttt{checker.py}.}
+
 % ============================================================
 \section{Parameter tuning}
 \label{sec:tuning}
@@ -550,31 +447,116 @@ in 5, and larger values bring no improvement at all. Our explanation is that wit
 runs have very similar ratios $P(c)/E(c)$, so even a small $\alpha$ lets a large share of them into the
 list.
 
-So, in the rest of the experiments GRASP is run with $\alpha = 0.01$ (Section~\ref{sec:tuning}) and stops 
-after a time limit that depends on the family: 30~s for the hard family, the same limit used for tuning, 
-and $N/1000$~s for the scalable family (from 100~s for $N = 100\,000$ to 400~s for $N = 400\,000$). A fixed 
-limit would not be meaningful for the scalable family: on the largest instances a single construction followed 
-by local search takes about 25~s, so with 30~s GRASP would complete only one or two iterations. Scaling the 
-limit with $N$ keeps the number of iterations of the same order for all sizes (between 12 and 46 in our runs). 
-The limit is checked at the end of each iteration, so the iteration in progress is always completed: this added 
-at most 0.03~s to the 30~s limit of the hard family, and at most 20~s (5\%) to the limits of the scalable family. 
-Since GRASP is randomized, every instance is solved with three seeds (1, 2, 3); we report the mean energy over 
-the seeds and, when relevant, the best one. Greedy and greedy + local search are deterministic and are run once 
-per instance.
+So, in the rest of the experiments GRASP is run with $\alpha = 0.01$. Besides, over both families together
+it has the lowest mean deviation (0.072\,\%, against 0.084\,\% for $\alpha = 0.02$), it is the only
+value that always reached the best energy on the hard family, and its neighbour 0.02 is almost as good,
+so a small change in $\alpha$ would not change the conclusions. It is the default value of
+\texttt{-{}-alpha} in \texttt{heuristics/main.py}.
 
 % ============================================================
 \section{Results}
 \label{sec:results}
 
 \subsection{CPLEX}
-\todo{Alejandra: scalable and hard families}
+
+Figure~\ref{fig:cplex-time} shows the CPLEX time of every instance and Table~\ref{tab:cplex} summarizes it by size. The two families behave in completely different ways.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{cplex_time.pdf}
+    \caption{CPLEX solving time per instance (log scale). Crosses: time limit of 30 minutes reached (dashed line).}
+    \label{fig:cplex-time}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}l l c ccc c@{}}
+        \toprule
+        & & & \multicolumn{3}{c}{\textbf{Time (s)}} & \\
+        \cmidrule(lr){4-6}
+        \textbf{Family} & $\boldsymbol{N}$ & \textbf{Optimal} & min & median & max & \textbf{Gap of the rest (\%)} \\
+        \midrule
+        Scalable & 100k    & 3/3 & 11   & 23   & 111 & --          \\
+                 & 150k    & 3/3 & 38   & 82   & 174 & --          \\
+                 & 200k    & 3/3 & 42   & 92   & 424 & --          \\
+                 & 300k    & 3/3 & 80   & 106  & 550 & --          \\
+                 & 400k    & 2/3 & 62   & 170  & TL  & no sol.     \\
+        \midrule
+        Hard     & 250     & 3/3 & 0.01 & 0.02 & 0.03 & --         \\
+                 & 500     & 1/3 & 0.02 & TL   & TL   & 0.08, 0.15 \\
+                 & 750     & 1/3 & 0.05 & TL   & TL   & 0.09, 0.11 \\
+                 & 1\,000  & 2/3 & 0.06 & 0.08 & TL   & 0.10       \\
+                 & 1\,500  & 2/3 & 0.07 & 0.14 & TL   & 0.04       \\
+                 & 2\,000  & 1/3 & 0.39 & TL   & TL   & 0.05, 0.02 \\
+        \bottomrule
+    \end{tabular}
+    \caption{CPLEX results by size (three instances each): instances solved to optimality, solving time, and final gap of the instances that reached the time limit (TL).}
+    \label{tab:cplex}
+\end{table}
+
+\para{Scalable family.} CPLEX proves optimality in 14 of the 15 instances, with a median time growing from 23~s for $N = 100\,000$ to 170~s for $N = 400\,000$, and with large differences between instances of the same size (from 42~s to 7 minutes for $N = 200\,000$). As explained in Section~\ref{sec:instances}, the LP relaxation of these instances is already very close to the integer optimum. The exception is $N = 400\,000$, seed 1, for which CPLEX found \emph{no} feasible solution in 30 minutes, although the instance is feasible by construction: according to its log, the root LP relaxation alone took over 2 minutes, the root node (cuts and heuristics) 13 minutes, and the remaining time was spent on about 400 nodes without any integer solution.
+
+\para{Hard family.} Here the size hardly matters: 10 of the 18 instances are solved in less than half a second, and the other eight, of all sizes from $N = 500$ on, reach the time limit, with no intermediate cases. Their final gap, however, is between 0.02\% and 0.15\%: CPLEX has found an optimal or almost optimal solution but cannot \emph{prove} it. Our runs confirm that the difficulty lies in the proof. With a 30-second limit, CPLEX already found for $N = 1\,000$, seed 3, the solution it still had after 30 minutes, while a longer run stopped after 21 minutes with the gap stuck at 0.10\%, 18 million nodes and a 13~GB tree. A preliminary run with 11 threads ended with exactly the same best solutions, and for $N = 2\,000$, seed 3, it proved in 8~s that the best solution found with one thread in 30 minutes, 10\,387, is optimal. This is the expected effect of the subset-sum structure of these instances: with many schedules of almost equal energy, branching can hardly raise the lower bound.
 
 \subsection{CPLEX vs.\ meta-heuristics}
-\todo{Group: time and quality as a function of N}
+
+For each instance, the gap of a heuristic is
+\begin{equation}
+    \mathrm{gap} = 100 \cdot \frac{E - E_{\text{CPLEX}}}{E_{\text{CPLEX}}} \quad [\%],
+    \label{eq:gap}
+\end{equation}
+where $E$ is the energy of its solution (for GRASP, the mean over the three seeds) and $E_{\text{CPLEX}}$ the best energy found by CPLEX, optimal except for the instances that reached the time limit. All 165 runs of the meta-heuristics gave feasible solutions accepted by \texttt{checker.py}. Figure~\ref{fig:gap} and Table~\ref{tab:comparison} show the results.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{gap.pdf}
+    \caption{Gap with respect to CPLEX (Eq.~\ref{eq:gap}). Lines: mean over the instances of each size; light dots: individual instances.}
+    \label{fig:gap}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}l l ccc cccc@{}}
+        \toprule
+        & & \multicolumn{3}{c}{\textbf{Gap w.r.t.\ CPLEX (\%)}} & \multicolumn{4}{c}{\textbf{Median time (s)}} \\
+        \cmidrule(lr){3-5}\cmidrule(lr){6-9}
+        \textbf{Family} & $\boldsymbol{N}$ & Greedy & LS & GRASP & CPLEX & Greedy & LS & GRASP \\
+        \midrule
+        Scalable & 100k   & 3.84 & 3.28 & 3.26 & 23   & 5.38    & 4.80    & 101 \\
+                 & 150k   & 6.10 & 4.89 & 4.86 & 82   & 5.25    & 5.79    & 152 \\
+                 & 200k   & 6.38 & 5.17 & 5.16 & 92   & 7.79    & 8.35    & 204 \\
+                 & 300k   & 5.76 & 4.72 & 4.69 & 106  & 16      & 17      & 304 \\
+                 & 400k   & 6.99 & 5.64 & 5.63 & 170  & 22      & 24      & 411 \\
+        \midrule
+        Hard     & 250    & 1.92 & 1.32 & 0.58 & 0.02 & $<$0.01 & $<$0.01 & 30  \\
+                 & 500    & 0.22 & 0.10 & 0.00 & TL   & $<$0.01 & $<$0.01 & 30  \\
+                 & 750    & 0.67 & 0.52 & 0.31 & TL   & 0.01    & 0.01    & 30  \\
+                 & 1\,000 & 0.68 & 0.59 & 0.34 & 0.08 & 0.02    & 0.02    & 30  \\
+                 & 1\,500 & 0.56 & 0.43 & 0.29 & 0.14 & 0.03    & 0.04    & 30  \\
+                 & 2\,000 & 0.53 & 0.47 & 0.35 & TL   & 0.04    & 0.05    & 30  \\
+        \bottomrule
+    \end{tabular}
+    \caption{Mean gap of each heuristic w.r.t.\ CPLEX (Eq.~\ref{eq:gap}) and median time, by size. For $N = 400\,000$ the gap is computed over the two instances solved by CPLEX. LS: greedy + local search. TL: time limit. Greedy and LS are separate runs (LS includes its own greedy construction), so differences below 1~s between them are measurement noise.}
+    \label{tab:comparison}
+\end{table}
+
+\para{Hard family.} The meta-heuristics are very close to CPLEX: the mean gap is 0.76\% for the greedy algorithm, 0.57\% after the local search and 0.31\% for GRASP, never above 0.87\%. Each method improves on the previous one, and GRASP halves the gap of the local search thanks to the 750 to 16\,000 iterations it performs in 30~s. The difference is in the time: the greedy algorithm and the local search need a few milliseconds, while CPLEX reaches 30 minutes in eight instances. In three of them ($N = 500$, seeds 2 and 3; $N = 1\,000$, seed 3) the heuristics found exactly the same solution as CPLEX, in milliseconds or within 30~s. No heuristic ever beat CPLEX.
+
+\para{Scalable family.} Here the picture is reversed. The gaps are larger: 5.73\% on average for the greedy algorithm and 4.68\% after the local search (at most 9.09\% and 7.13\%). GRASP barely improves on the local search (4.66\%), because a single iteration takes 4 to 60~s on these sizes, so it only completes 12 to 46 iterations, and with $\alpha = 0.01$ its constructions stay close to the greedy one (the reasons for these gaps are discussed in Section~\ref{sec:heuristics}). The greedy algorithm and the local search are faster than CPLEX (median 5--24~s against 23--170~s), but GRASP is slower, since its time limit exceeds the median time of CPLEX. On this family, CPLEX finds and proves the optimum in a time comparable to that of GRASP.
+
+\para{An instance without a CPLEX solution.} For $N = 400\,000$, seed 1, the greedy algorithm found a feasible solution in 22~s (energy 615\,144), the local search improved it to 613\,604 in 2 more seconds, and GRASP reached 613\,539. Although CPLEX found no solution, its root node gives a lower bound of 599\,974.9 on the optimum, which proves that the GRASP solution is at most 2.26\% above it.
 
 % ============================================================
 \section{Conclusions}
 \label{sec:conclusions}
-\todo{Group}
+We have modeled the problem as an integer linear program and solved it with CPLEX, and we have designed a greedy algorithm, a local search and a GRASP for it. In the model, the auxiliary start variables $s_i$ make it possible to express the minimum run length with a single window constraint per period, which is both more compact and tighter than the natural alternatives using only $x$. The model obtained the optimal value of the reference solutions on the six instances of the statement, and all solutions of all methods were validated with \texttt{checker.py}.
+
+Generating the instances showed that the size is not what makes this problem hard for CPLEX. With independent energies, CPLEX solves instances of up to $400\,000$ periods to optimality in a few minutes, while with strongly correlated energies ($E_i = P_i + 10$), which give the problem a subset-sum structure, it fails to prove optimality within 30 minutes for some instances with only 500 periods. We therefore used two families of instances, which turned out to test the methods in very different regimes.
+
+The comparison shows that neither approach dominates the other. On the scalable family, CPLEX finds and proves the optimum in times comparable to those of GRASP, while the heuristics stay 3--7\% above it. On the hard family, the situation is reversed: CPLEX finds very good solutions but often cannot prove their optimality, whereas the heuristics reach solutions within 1\% of CPLEX in milliseconds (greedy and local search) or 30~seconds (GRASP), and sometimes exactly the same solution. Finally, on one instance with $400\,000$ periods, CPLEX found no feasible solution in 30 minutes, while the greedy algorithm found one in 22~seconds, provably within 2.3\% of the optimum. The exact method is thus the best choice when the LP relaxation is strong, and the meta-heuristics when it is not, or when a good solution is needed quickly.
+
+Two directions could improve these results. On the scalable family, a local search with more global moves (for instance, relocating whole runs between distant parts of the horizon) could reduce the gap of the heuristics. Conversely, the methods could be combined: the GRASP solution could be given to CPLEX as an initial solution, which would have solved the instance where CPLEX found nothing, and would provide a good upper bound from the start.
 
 \end{document}
