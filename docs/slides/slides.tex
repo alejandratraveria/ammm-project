@@ -32,8 +32,8 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \step{1}{%
 \begin{columns}[T]
 \column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Run length}Every ON run lasts between \hl{$L$} and \hl{$U$} periods.\end{card}
-\column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Profit}Period $i$ ON yields $P_i$; need $\sum_i P_i x_i \ge T$.\end{card}
-\column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Energy}Period $i$ ON costs $E_i$; \hl{minimize} $\sum_i E_i x_i$.\end{card}
+\column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Profit}Period $i$ ON yields $P_i$. Need $\sum_i P_i x_i \ge T$.\end{card}
+\column{0.31\textwidth}\begin{card}[equal height group=row1]\cardhead{Energy}Period $i$ ON costs $E_i$. \hl{Minimize} $\sum_i E_i x_i$.\end{card}
 \end{columns}}\par\medskip
 \step{2}{%
 \centering
@@ -84,9 +84,9 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \column{0.47\textwidth}
 \step{1}{\textbf{Candidates:} runs $c = [a,b]$ with $L \le b-a+1 \le U$.\par\medskip}
 \step{2}{\textbf{Greedy function:} useful profit per unit of energy
-\[ q(c,S) = \frac{\min\bigl(P(c),\, T - P(S)\bigr)}{E(c)} \]}
-\step{3}{\textbf{Feasible:} $c$ fits in a free segment and $T$ stays \key{reachable} (dynamic programming).\par\smallskip}
-\step{4}{\aside{Priority queue on $P(c)/E(c) \ge q$: lazy re-evaluation.}}
+\[ q(c,S) = \frac{\min\bigl(p(c),\, T - P(S)\bigr)}{e(c)} \]}
+\step{3}{\textbf{Admissible:} $c$ fits in a free segment and $T$ stays \key{reachable}, $\Phi(S \cup \{c\}) \ge T$ (dynamic programming). So it never gets stuck.\par\smallskip}
+\step{4}{\aside{Priority queue on $p(c)/e(c) \ge q$, with lazy re-evaluation.}}
 \column{0.49\textwidth}
 \stepkeep{1}{\begin{card}\algsize
 \begin{algorithmic}[1]
@@ -94,8 +94,8 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \Ensure feasible solution $S$
 \State $S \gets \emptyset$
 \While{$P(S) < T$}
-  \State $C \gets$ feasible candidates for $S$
-  \State $c^\ast \gets \arg\max_{c \in C} q(c,S)$
+  \State $\mathcal{A} \gets$ admissible candidates for $S$
+  \State $c^\ast \gets \arg\max_{c \in \mathcal{A}} q(c,S)$
   \State $S \gets S \cup \{c^\ast\}$
 \EndWhile
 \State \Return $S$
@@ -116,14 +116,14 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \column{0.47\textwidth}
 \step{2}{Accept a move only if runs stay valid, $P(S) \ge T$, and the \key{energy decreases}.\par\smallskip}
 \step{3}{\textbf{First} or \textbf{best} improvement.\par\smallskip
-\aside{After a move, only the runs around it are re-examined.}}
+\aside{Moves are local: a run never leaves its free window.}}
 \column{0.49\textwidth}
 \stepkeep{2}{\begin{card}\algsize
 \begin{algorithmic}[1]
 \State $Q \gets$ runs of $S$
 \While{$Q \ne \emptyset$}
   \State $r \gets$ pop($Q$)
-  \If{N1-N4 improve on $r$} apply; push neighbours \EndIf
+  \If{N1-N4 improve on $r$} apply, push neighbours \EndIf
 \EndWhile
 \end{algorithmic}\end{card}}
 \end{columns}
@@ -133,7 +133,7 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \begin{frame}{GRASP}
 \begin{columns}[T]
 \column{0.47\textwidth}
-\step{1}{Repeat \key{randomized greedy + local search} until the time limit; keep the best.\par\medskip}
+\step{1}{Repeat \key{randomized greedy + local search} until the time limit, and keep the best.\par\medskip}
 \step{2}{\textbf{Restricted candidate list} ($q$ is maximized):
 \[ \mathrm{RCL} = \{ c : q(c,S) \ge q^{\max} - \alpha (q^{\max} - q^{\min}) \} \]}
 \step{3}{With the bound $q^{\min} = 0$:
@@ -143,7 +143,7 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \stepkeep{1}{\begin{card}\algsize
 \begin{algorithmic}[1]
 \Require $\alpha$, time limit $t_{\max}$, seed
-\State $S^\ast \gets$ \textsc{null}; $it \gets 0$
+\State $S^\ast \gets$ \textsc{null}, $it \gets 0$
 \Repeat
   \State $it \gets it + 1$
   \State $S \gets$ \Call{RandGreedy}{$\alpha$ if $it > 1$ else $0$}
@@ -175,7 +175,7 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \column{0.58\textwidth}
 \centering\includegraphics[width=\linewidth]{tuning_alpha.pdf}
 \column{0.38\textwidth}
-\aside{Separate tuning set: 5 instances per family, $N = 2\,000$; 10 values of $\alpha$, 3 seeds, 30 s.}\par\medskip
+\aside{Separate tuning set: 5 instances per family, $N = 2\,000$, 10 values of $\alpha$, 3 seeds, 30 s.}\par\medskip
 \begin{callout}\textbf{$\alpha = 0.01$:} lowest mean deviation overall, and the only value that always reached the best energy on the hard family.\end{callout}
 \end{columns}
 \end{frame}
@@ -194,14 +194,14 @@ Schedule a machine over periods $i = 1, \dots, N$: in each period it is \key{ON}
 \centering\includegraphics[width=0.82\textwidth]{gap.pdf}\par
 \begin{columns}[T]
 \column{0.48\textwidth}\begin{callout}[blue]\textbf{Scalable:} greedy 5.7\%, LS 4.7\%, GRASP 4.7\%.\end{callout}
-\column{0.48\textwidth}\begin{callout}[teal]\textbf{Hard:} greedy 0.76\%, LS 0.57\%, GRASP \key{0.31\%}; 3 ties with CPLEX.\end{callout}
+\column{0.48\textwidth}\begin{callout}[teal]\textbf{Hard:} greedy 0.76\%, LS 0.57\%, GRASP \key{0.31\%}. 3 ties with CPLEX.\end{callout}
 \end{columns}
 \end{frame}
 
 %  time
 \begin{frame}{Time}
 \centering\includegraphics[width=0.82\textwidth]{time.pdf}\par
-\begin{callout}\textbf{$N = 400\,000$, seed 1:} CPLEX found no solution in 30 min; greedy found one in \key{9 s}, provably within \key{2.3\%} of the optimum (CPLEX root bound).\end{callout}
+\begin{callout}\textbf{$N = 400\,000$, seed 1:} CPLEX found no solution in 30 min, but greedy found one in \key{9 s}, provably within \key{2.3\%} of the optimum (CPLEX root bound).\end{callout}
 \end{frame}
 
 %  conclusions
