@@ -106,7 +106,7 @@
     {\Large \textbf{Group Members:}} \\
     \vspace{5mm}
     {\Large Nuria Rodríguez Pardo} \\
-    {\Large Sarah Marcos} \\
+    {\Large Sarah Marcos Garces} \\
     {\Large Alejandra Traveria Martí} \\
 
     \vspace{15mm}
@@ -205,13 +205,163 @@ A solution is reported as the list of its runs, one pair \texttt{a b} per line.
 \label{sec:heuristics}
 
 \subsection{Solution representation}
-\todo{Sarah: list of runs, validity rules, prefix sums}
+We represent a schedule by its ordered set of ON-runs,
+\[
+    S = \{[a_1,b_1],\ldots,[a_m,b_m]\}, \qquad
+    a_1 < \cdots < a_m.
+\]
+The endpoints are inclusive and use the period numbering $1,\ldots,N$. 
+Every run must satisfy $1 \le a_j \le b_j \le N$ and $L \le b_j-a_j+1 \le U$.
+Consecutive runs must have at least one OFF period between them, i.e. $a_{j+1} \ge b_j+2$.
+The profit and energy of a run $c=[a,b]$ are
+\[
+    p(c) = \sum_{i=a}^{b} P_i, \qquad
+    e(c) = \sum_{i=a}^{b} E_i,
+\]
+and for a schedule they are $P(S)=\sum_{c\in S}p(c)$ and $E(S)=\sum_{c\in S}e(c)$.
+The heuristic objective is to minimize $E(S)$ subject to $P(S)\ge T$ and the run rules above.
+
+The implementation stores the period-wise prefix sums 
+$\widehat P_j=\sum_{i=1}^{j}P_i$ and $\widehat E_j=\sum_{i=1}^{j}E_i$, with
+$\widehat P_0=\widehat E_0=0$. Thus both totals for any run can be evaluated in constant time:
+$p([a,b])=\widehat P_b-\widehat P_{a-1}$ and
+$e([a,b])=\widehat E_b-\widehat E_{a-1}$. A schedule is feasible if $P(S)\ge T$ and all runs satisfy the length and separation rules.
 
 \subsection{Greedy constructive algorithm}
-\todo{Sarah: greedy cost function q(c) + pseudocode}
+\para{Candidates and greedy function.} Let $\mathcal{C}$ be the set of all runs $c=[a,b]$ with $L \le b-a+1 \le U$ and $p(c)>0$.
+At a construction step, let $S$ be the runs already selected and let $R=T-P(S)>0$ be the remaining profit requirement.
+The greedy function is the profit obtained per unit of energy,
+\begin{equation}
+    q(c,S) = \frac{\min\{p(c),R\}}{e(c)},
+    \label{eq:greedy-score}
+\end{equation}
+and the candidate with the largest value is preferred.
+The numerator is capped at $R$ because once a candidate can meet the remaining target by itself, extra profit does not make it more attractive.
+If $e(c)=0$ the score is $+\infty$. Note that $q(c,S)$ never increases during the construction, because $R$ only decreases.
+
+\para{Admissible candidates.} A period is \emph{free} if it belongs to no selected run in $S$ and is not adjacent to one.
+A \emph{free segment} $\Gamma=[s,e]$ is a maximal interval of free periods.
+A new run must lie completely inside a free segment, which guarantees one OFF period to every selected run in $S$.
+Choosing by $q$ alone can however select periods that every completion needs, and the construction would end with $P(S)<T$ and no admissible run left.
+To avoid this, let $\Phi(S)$ be the largest profit of any valid schedule that contains $S$.
+A candidate is \emph{admissible} only if
+\[
+    c\text{ fits in a free segment of }S
+    \quad\text{and}\quad
+    \Phi(S\cup\{c\}) \ge T.
+\]
+Let $F^{\Gamma}_j$ be the best profit obtainable with runs inside $[s,j]$ and $B^{\Gamma}_j$ the best profit obtainable inside $[j,e]$.
+Both follow a dynamic program, where values with an index outside $\Gamma$ are zero and recurrences consider only runs fully contained in $\Gamma=[s,e]$:
+\begin{align}
+    F^{\Gamma}_j &= \max\Big\{F^{\Gamma}_{j-1},\
+        \max_{\substack{\ell\in[L,U]\\ j-\ell+1\ge s}}
+        \big(F^{\Gamma}_{j-\ell-1} + p([j-\ell+1,\,j])\big)\Big\},
+    \label{eq:greedy-dp}\\
+    B^{\Gamma}_j &= \max\Big\{B^{\Gamma}_{j+1},\
+        \max_{\substack{\ell\in[L,U]\\ j+\ell-1\le e}}
+        \big(p([j,\,j+\ell-1]) + B^{\Gamma}_{j+\ell+1}\big)\Big\}.
+    \label{eq:greedy-dp-b}
+\end{align}
+The first alternative leaves period $j$ OFF, and the second starts (or ends) a run there.
+Both tables are computed in $O(|\Gamma|)$ with a sliding-window maximum.
+Since $\Phi(S)=P(S)+\sum_{\Gamma}F^{\Gamma}_{e}$, if a candidate $c=[a,b]$ lies in a free segment $\Gamma=[s,e]$, selecting $c$ updates the potential in constant time as follows:
+\begin{equation}
+    \Phi(S\cup\{c\}) = \Phi(S) - F^{\Gamma}_{e} + p(c) + F^{\Gamma}_{a-2} + B^{\Gamma}_{b+2}.
+    \label{eq:greedy-phi}
+\end{equation}
+Accepting $c$ replaces $\Gamma$ by the two segments $[s,a-2]$ and $[b+2,e]$, which are then updated with \eqref{eq:greedy-dp} and \eqref{eq:greedy-dp-b}.
+If $\Phi(\varnothing)<T$ the instance is infeasible.
+
+\begin{algorithm}[htbp]
+    \caption{Greedy feasible construction}
+    \label{alg:greedy}
+    \begin{algorithmic}[1]
+        \Require Instance $(N,L,U,T,P,E)$
+        \Ensure Feasible run set $S$, or \textsc{Infeasible}
+        \If{$T=0$} \State \Return $\varnothing$ \EndIf
+        \State $S\gets\varnothing$; compute $F,B$ of the single free segment $[1,N]$ and $\Phi(\varnothing)$
+        \If{$\Phi(\varnothing)<T$} \State \Return \textsc{Infeasible} \EndIf
+        \While{$P(S)<T$}
+            \State $\mathcal{A}\gets\{c\in\mathcal{C}: c$ fits a free segment and
+                $\Phi(S\cup\{c\})\ge T\}$ \Comment{candidate list, eq.~\eqref{eq:greedy-phi}}
+            \State $c^\star\gets\arg\max_{c\in\mathcal{A}} q(c,S)$ \Comment{eq.~\eqref{eq:greedy-score}}
+            \State $S\gets S\cup\{c^\star\}$
+            \State split the segment of $c^\star$ and recompute $F,B$ of the new segments
+        \EndWhile
+        \State \Return $S$
+    \end{algorithmic}
+\end{algorithm}
+
+\para{Feasibility.} If $\Phi(\varnothing)\ge T$, the admissibility test maintains $\Phi(S)\ge T$ after every selection. 
+While $P(S)<T$, take a schedule attaining $\Phi(S)$. 
+Since its profit is at least $T$, it contains a run $c\notin S$. 
+This run fits in a free segment, and the same schedule shows that $\Phi(S\cup\{c\})\ge\Phi(S)\ge T$. 
+Thus $c$ is admissible, $\mathcal{A}\neq\varnothing$, and the construction cannot get stuck.
+This is a guarantee of feasibility, not of optimality. The ratio rule is greedy and may return a schedule with more energy than the optimum.
+
+\para{Lazy implementation.} Re-scoring all $N(U-L+1)$ candidates after every choice would be too slow for a large $N$.
+For $e(c)>0$, the static ratio $p(c)/e(c)$ upper-bounds $q(c,S)$ (for $e(c)=0$, both are treated as $+\infty$), so candidates are initially ordered by this bound in a priority queue. 
+As $S$ grows, $q(c,S)$ and, while $c$ remains feasible, $\Phi(S\cup\{c\})$ cannot increase. 
+Candidates that no longer fit or have $\Phi(S\cup\{c\})<T$ can therefore be discarded.
+Only the best not-yet-popped candidate of each start period is kept in the queue.
+The top candidate is popped and discarded if it is no longer admissible. Otherwise its current score \eqref{eq:greedy-score} is computed.
+It is accepted if this score is not smaller than the best remaining bound, and it is reinserted with its updated score otherwise.
+This selects exactly the maximizer of Algorithm~\ref{alg:greedy} without re-sorting. 
+The initial sorting cost is $O(N\,W\log W)$ with $W=U-L+1$, each accepted run costs $O(|\Gamma|)$ in the worst case, and memory is $O(NW)$.
 
 \subsection{Local search}
-\todo{Sarah: neighbourhoods, first/best improvement + pseudocode}
+
+Local search starts from the feasible schedule and looks for changes that reduce energy while preserving the target profit and all run rules.
+Let $\sigma=P(S)-T\ge0$ be the current profit slack. A move with profit change $\Delta P$ and energy saving $g=E(S)-E(S')$ is accepted if the resulting schedule is valid and
+\begin{equation}
+    \Delta P \ge -\sigma
+    \qquad\text{and}\qquad
+    g>0.
+    \label{eq:ls-accept}
+\end{equation}
+The strict energy improvement prevents cycling.
+The profit condition uses existing slack but never lets the profit fall below $T$.
+The four neighborhoods are the following (``valid run'' means length in $[L,U]$ inside the free window between the neighbouring runs, with one OFF period to each of them):
+\begin{enumerate}
+    \item \textbf{Removal ($N_1$).} Remove a run $c$ if $p(c)\le\sigma$ and $e(c)>0$; the saving is $g=e(c)$. Cost $O(1)$.
+    \item \textbf{Replacement ($N_2$).} Replace $c$ by a different valid run $c'$ with $p(c')\ge p(c)-\sigma$; the saving is $g=e(c)-e(c')$. This covers shrinking, extending and shifting a run. Cost $O(w\,W)$, where $w$ is the number of start positions in the window.
+    \item \textbf{Merge ($N_3$).} Replace two consecutive runs $c_1,c_2$ by one valid run $c'$ that lies in the free window between the predecessor of $c_1$ and the successor of $c_2$ (or the horizon ends), with $e(c_1)+e(c_2)>e(c')$ and $p(c')\ge p(c_1)+p(c_2)-\sigma$. Cost $O(w\,W)$ with a larger window.
+    \item \textbf{Split ($N_4$).} Switch OFF a nonempty interior block $[x,y]$ of a run $[a,b]$, leaving $[a,x-1]$ and $[y+1,b]$, both of length at least $L$. The saving is $\sum_{i=x}^{y}E_i$, feasible if $\sum_{i=x}^{y}P_i\le\sigma$. Cost $O(U^2)$.
+\end{enumerate}
+$N_1$ and $N_4$ only exploit existing slack, whereas $N_2$ and $N_3$ can also trade profit against energy and can move runs to better positions.
+This is why the greedy solution, which usually ends with some slack because its last run overshoots $T$, can be improved by all of them.
+
+For each queued run the neighborhoods are checked in the order $N_1,N_2,N_3,N_4$ and the first neighborhood that contains an improving move is used.
+Within it, the \texttt{first} strategy applies the first improving candidate found, the \texttt{best} strategy applies the one with the largest saving $g$. It does not compare moves across neighborhoods.
+After a move, the changed runs and their neighbors are queued again.
+If the move increased the slack, all runs of the current schedule are queued because previously infeasible moves may have become feasible.
+The search ends when the queue is empty, so the result is a local optimum of $N_1$--$N_4$, or when the time limit is reached, in which case the current feasible schedule is returned.
+
+\begin{algorithm}[htbp]
+    \caption{Queue-based local search}
+    \label{alg:local-search}
+    \begin{algorithmic}[1]
+        \Require Feasible schedule $S$, strategy $\tau\in\{\texttt{first},\texttt{best}\}$
+        \Ensure Feasible schedule $S$ with $E(S)$ not larger than at the start
+        \State $Q\gets$ all runs of $S$; $\sigma\gets P(S)-T$
+        \While{$Q\neq\varnothing$ and time limit not reached}
+            \State remove a run $r$ from $Q$
+            \For{$N_k\in(N_1,N_2,N_3,N_4)$}
+                \State $M\gets$ moves of $N_k$ involving $r$ that satisfy \eqref{eq:ls-accept}
+                \If{$M\neq\varnothing$}
+                    \State $m\gets$ first move of $M$ if $\tau=\texttt{first}$, else $\arg\max_{m\in M} g(m)$
+                    \State apply $m$; $\sigma\gets\sigma+\Delta P(m)$
+                    \State add the changed runs and their neighbors to $Q$
+                    \If{$\Delta P(m)>0$} \State add all runs of $S$ to $Q$ \EndIf
+                    \State \textbf{break}
+                \EndIf
+            \EndFor
+        \EndWhile
+        \State \Return $S$
+    \end{algorithmic}
+\end{algorithm}
+
+
 
 \subsection{GRASP} \label{sec:grasp}
 
