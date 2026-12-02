@@ -335,7 +335,7 @@ For each queued run the neighborhoods are checked in the order $N_1,N_2,N_3,N_4$
 Within it, the \texttt{first} strategy applies the first improving candidate found, the \texttt{best} strategy applies the one with the largest saving $g$. It does not compare moves across neighborhoods.
 After a move, the changed runs and their neighbors are queued again.
 If the move increased the slack, all runs of the current schedule are queued because previously infeasible moves may have become feasible.
-The search ends when the queue is empty, so the result is a local optimum of $N_1$--$N_4$, or when the time limit is reached, in which case the current feasible schedule is returned.
+The search ends when the queue is empty, so the result is a local optimum of $N_1$-$N_4$, or when the time limit is reached, in which case the current feasible schedule is returned.
 
 \begin{algorithm}[htbp]
     \caption{Queue-based local search}
@@ -471,7 +471,7 @@ Our generator (\texttt{generator.py}) takes a size $N$ and a seed and writes an 
 
 \para{Energies and difficulty.} Energies can be independent, $E_i \sim \mathcal{U}[1, 20]$ (default), correlated, $E_i = \max(1, P_i + \eta_i)$ with $\eta_i \sim \mathcal{U}[-5, 5]$, or strongly correlated, $E_i = P_i + K$. With independent or correlated energies, CPLEX solved every instance at the root node, in about 3~s for $N = 20\,000$, with a time growing linearly in $N$: some periods are clearly more convenient than others, and the LP relaxation identifies them. With $E_i = P_i + K$, instead, the energy of a schedule is its profit plus $K$ times its number of ON periods, so the problem amounts to reaching $T$ as exactly as possible with few ON periods. Like a subset-sum problem, many schedules then have almost the same energy and the LP relaxation cannot discriminate between them; this is also why strongly correlated instances are the hardest ones for the knapsack problem. With $K = 10$, CPLEX could not prove optimality in 30 minutes for some instances with only $N = 500$.
 
-\para{Two families.} We therefore use two families (Table~\ref{tab:families}). In the \emph{scalable} family, CPLEX time grows steadily with $N$, which lets us cover the range of 1 to 30 minutes and study scalability. In the \emph{hard} family, it depends much more on the instance than on its size, which shows how the algorithms behave when the exact method struggles. Since difficulty varies between instances of the same size, we generate three instances (seeds 1--3) per size.
+\para{Two families.} We therefore use two families (Table~\ref{tab:families}). In the \emph{scalable} family, CPLEX time grows steadily with $N$, which lets us cover the range of 1 to 30 minutes and study scalability. In the \emph{hard} family, it depends much more on the instance than on its size, which shows how the algorithms behave when the exact method struggles. Since difficulty varies between instances of the same size, we generate three instances (seeds 1-3) per size.
 
 \begin{table}[htbp]
     \centering
@@ -498,7 +498,7 @@ Our generator (\texttt{generator.py}) takes a size $N$ and a seed and writes an 
 
 \para{Time measurements.} For CPLEX we report the solving time of its log, which excludes reading the data and building the model, and also its deterministic time in \emph{ticks}, which does not depend on the load of the machine (it allowed us to detect a run affected by the computer going to sleep). For the heuristics we measure the wall-clock time from the moment the instance has been read until the solution is available.
 
-GRASP is run with $\alpha = 0.01$ (Section~\ref{sec:tuning}) and a time limit of 30~s for the hard family and $N/1000$~s for the scalable one (100 to 400~s). A fixed limit would not make sense for the scalable family, where one construction plus local search takes up to 25~s; scaling it with $N$ keeps the number of iterations of the same order (12 to 46). The limit is checked at the end of each iteration, which added at most 0.03~s to the hard limit and 20~s (5\%) to the scalable ones. GRASP is run with three seeds per instance and we report the mean energy; greedy and greedy + local search are deterministic and run once.
+GRASP is run with $\alpha = 0.01$ (Section~\ref{sec:tuning}) and a time limit of 30~s for the hard family and $N/1000$~s for the scalable one (100 to 400~s). A fixed limit would not make sense for the scalable family, where one iteration (construction plus local search) takes 2 to 35~s on average. Scaling it with $N$ keeps the number of iterations of the same order (12 to 46). The limit is checked at the end of each iteration, which added at most 0.03~s to the hard limit and 20~s (5\%) to the scalable ones. GRASP is run with three seeds per instance and we report the mean energy; greedy and greedy + local search are deterministic and run once.
 
 \para{Automation and validation.} The experiments are run by scripts that call CPLEX or the heuristics on every instance, write the solutions, and store the results in CSV files used for the tables and figures. \textbf{Every solution reported in this document, from CPLEX or from the meta-heuristics, was validated with \texttt{checker.py}.}
 
@@ -511,7 +511,7 @@ is too large, the constructions are so poor that the local search cannot fix the
 it experimentally.
 
 \para{Instances.} So that $\alpha$ is not chosen on the instances used later to compare with CPLEX,
-we generated a separate tuning set: five instances of each family with $N = 2\,000$ and seeds 101--105
+we generated a separate tuning set: five instances of each family with $N = 2\,000$ and seeds 101-105
 (Table~\ref{tab:tuning-instances}). We took $N = 2\,000$ because it is the largest size of the hard
 family, where CPLEX already fails to prove optimality within 30 minutes, and because GRASP still
 completes enough iterations in 30~s: between 800 and 1\,900 with $\alpha \le 0.02$, and 16 to 42 in
@@ -523,11 +523,11 @@ the worst case.
         \toprule
         \textbf{Family} & \textbf{Energies}             & \textbf{Size $N$} & \textbf{Seeds} \\
         \midrule
-        Scalable        & $E_i \sim \mathcal{U}[1, 20]$ & 2\,000            & 101--105       \\
-        Hard            & $E_i = P_i + 10$              & 2\,000            & 101--105       \\
+        Scalable        & $E_i \sim \mathcal{U}[1, 20]$ & 2\,000            & 101-105       \\
+        Hard            & $E_i = P_i + 10$              & 2\,000            & 101-105       \\
         \bottomrule
     \end{tabular}
-    \caption{Tuning set (disjoint from the test set). For seeds 101--105, $(L, U)$ = (6,11), (3,10),
+    \caption{Tuning set (disjoint from the test set). For seeds 101-105, $(L, U)$ = (6,11), (3,10),
         (5,10), (2,7) and (6,13); both families share them.}
     \label{tab:tuning-instances}
 \end{table}
@@ -627,13 +627,13 @@ Figure~\ref{fig:cplex-time} shows the CPLEX time of every instance and Table~\re
         \cmidrule(lr){4-6}
         \textbf{Family} & $\boldsymbol{N}$ & \textbf{Optimal} & min & median & max & \textbf{Gap of the rest (\%)} \\
         \midrule
-        Scalable & 100k    & 3/3 & 11   & 23   & 111 & --          \\
-                 & 150k    & 3/3 & 38   & 82   & 174 & --          \\
-                 & 200k    & 3/3 & 42   & 92   & 424 & --          \\
-                 & 300k    & 3/3 & 80   & 106  & 550 & --          \\
+        Scalable & 100k    & 3/3 & 11   & 23   & 111 & -          \\
+                 & 150k    & 3/3 & 38   & 82   & 174 & -          \\
+                 & 200k    & 3/3 & 42   & 92   & 424 & -          \\
+                 & 300k    & 3/3 & 80   & 106  & 550 & -          \\
                  & 400k    & 2/3 & 62   & 170  & TL  & no sol.     \\
         \midrule
-        Hard     & 250     & 3/3 & 0.01 & 0.02 & 0.03 & --         \\
+        Hard     & 250     & 3/3 & 0.01 & 0.02 & 0.03 & -         \\
                  & 500     & 1/3 & 0.02 & TL   & TL   & 0.08, 0.15 \\
                  & 750     & 1/3 & 0.05 & TL   & TL   & 0.09, 0.11 \\
                  & 1\,000  & 2/3 & 0.06 & 0.08 & TL   & 0.10       \\
@@ -674,29 +674,29 @@ where $E$ is the energy of its solution (for GRASP, the mean over the three seed
         \cmidrule(lr){3-5}\cmidrule(lr){6-9}
         \textbf{Family} & $\boldsymbol{N}$ & Greedy & LS & GRASP & CPLEX & Greedy & LS & GRASP \\
         \midrule
-        Scalable & 100k   & 3.84 & 3.28 & 3.26 & 23   & 5.38    & 4.80    & 101 \\
-                 & 150k   & 6.10 & 4.89 & 4.86 & 82   & 5.25    & 5.79    & 152 \\
-                 & 200k   & 6.38 & 5.17 & 5.16 & 92   & 7.79    & 8.35    & 204 \\
-                 & 300k   & 5.76 & 4.72 & 4.69 & 106  & 16      & 17      & 304 \\
-                 & 400k   & 6.99 & 5.64 & 5.63 & 170  & 22      & 24      & 411 \\
+        Scalable & 100k   & 3.84 & 3.28 & 3.26 & 23   & 1.64    & 2.00    & 101 \\
+                 & 150k   & 6.10 & 4.89 & 4.86 & 82   & 2.16    & 2.80    & 152 \\
+                 & 200k   & 6.38 & 5.17 & 5.16 & 92   & 3.61    & 4.33    & 204 \\
+                 & 300k   & 5.76 & 4.72 & 4.69 & 106  & 6.83    & 7.85    & 304 \\
+                 & 400k   & 6.99 & 5.64 & 5.63 & 170  & 9.04    & 10.6    & 411 \\
         \midrule
         Hard     & 250    & 1.92 & 1.32 & 0.58 & 0.02 & $<$0.01 & $<$0.01 & 30  \\
                  & 500    & 0.22 & 0.10 & 0.00 & TL   & $<$0.01 & $<$0.01 & 30  \\
                  & 750    & 0.67 & 0.52 & 0.31 & TL   & 0.01    & 0.01    & 30  \\
-                 & 1\,000 & 0.68 & 0.59 & 0.34 & 0.08 & 0.02    & 0.02    & 30  \\
-                 & 1\,500 & 0.56 & 0.43 & 0.29 & 0.14 & 0.03    & 0.04    & 30  \\
-                 & 2\,000 & 0.53 & 0.47 & 0.35 & TL   & 0.04    & 0.05    & 30  \\
+                 & 1\,000 & 0.68 & 0.59 & 0.34 & 0.08 & 0.01    & 0.01    & 30  \\
+                 & 1\,500 & 0.56 & 0.43 & 0.29 & 0.14 & 0.01    & 0.02    & 30  \\
+                 & 2\,000 & 0.53 & 0.47 & 0.35 & TL   & 0.02    & 0.03    & 30  \\
         \bottomrule
     \end{tabular}
-    \caption{Mean gap of each heuristic w.r.t.\ CPLEX (Eq.~\ref{eq:gap}) and median time, by size. For $N = 400\,000$ the gap is computed over the two instances solved by CPLEX. LS: greedy + local search. TL: time limit. Greedy and LS are separate runs (LS includes its own greedy construction), so differences below 1~s between them are measurement noise.}
+    \caption{Mean gap of each heuristic w.r.t.\ CPLEX (Eq.~\ref{eq:gap}) and median time, by size. For $N = 400\,000$ the gap is computed over the two instances solved by CPLEX. LS: greedy + local search, including its own greedy construction. TL: time limit.}
     \label{tab:comparison}
 \end{table}
 
 \para{Hard family.} The meta-heuristics are very close to CPLEX: the mean gap is 0.76\% for the greedy algorithm, 0.57\% after the local search and 0.31\% for GRASP, never above 0.87\%. Each method improves on the previous one, and GRASP halves the gap of the local search thanks to the 750 to 16\,000 iterations it performs in 30~s. The difference is in the time: the greedy algorithm and the local search need a few milliseconds, while CPLEX reaches 30 minutes in eight instances. In three of them ($N = 500$, seeds 2 and 3; $N = 1\,000$, seed 3) the heuristics found exactly the same solution as CPLEX, in milliseconds or within 30~s. No heuristic ever beat CPLEX.
 
-\para{Scalable family.} Here the picture is reversed. The gaps are larger: 5.73\% on average for the greedy algorithm and 4.68\% after the local search (at most 9.09\% and 7.13\%). GRASP barely improves on the local search (4.66\%), because a single iteration takes 4 to 60~s on these sizes, so it only completes 12 to 46 iterations, and with $\alpha = 0.01$ its constructions stay close to the greedy one (the reasons for these gaps are discussed in Section~\ref{sec:heuristics}). The greedy algorithm and the local search are faster than CPLEX (median 5--24~s against 23--170~s), but GRASP is slower, since its time limit exceeds the median time of CPLEX. On this family, CPLEX finds and proves the optimum in a time comparable to that of GRASP.
+\para{Scalable family.} Here the picture is reversed. The gaps are larger: 5.73\% on average for the greedy algorithm and 4.68\% after the local search (at most 9.09\% and 7.13\%). GRASP barely improves on the local search (4.66\%), because a single iteration takes 2 to 35~s on average on these sizes, so it only completes 12 to 46 iterations, and with $\alpha = 0.01$ its constructions stay close to the greedy one (the reasons for these gaps are discussed in Section~\ref{sec:heuristics}). The greedy algorithm and the local search are much faster than CPLEX (median 1.6-11~s against 23-170~s), but GRASP is slower, since its time limit exceeds the median time of CPLEX. On this family, CPLEX finds and proves the optimum in a time comparable to that of GRASP.
 
-\para{An instance without a CPLEX solution.} For $N = 400\,000$, seed 1, the greedy algorithm found a feasible solution in 22~s (energy 615\,144), the local search improved it to 613\,604 in 2 more seconds, and GRASP reached 613\,539. Although CPLEX found no solution, its root node gives a lower bound of 599\,974.9 on the optimum, which proves that the GRASP solution is at most 2.26\% above it.
+\para{An instance without a CPLEX solution.} For $N = 400\,000$, seed 1, the greedy algorithm found a feasible solution in 9~s (energy 615\,144), the local search improved it to 613\,604 in 1.6 more seconds, and GRASP reached 613\,539. Although CPLEX found no solution, its root node gives a lower bound of 599\,974.9 on the optimum, which proves that the GRASP solution is at most 2.26\% above it.
 
 % ============================================================
 \section{Conclusions}
@@ -705,7 +705,7 @@ We have modeled the problem as an integer linear program and solved it with CPLE
 
 Generating the instances showed that the size is not what makes this problem hard for CPLEX. With independent energies, CPLEX solves instances of up to $400\,000$ periods to optimality in a few minutes, while with strongly correlated energies ($E_i = P_i + 10$), which give the problem a subset-sum structure, it fails to prove optimality within 30 minutes for some instances with only 500 periods. We therefore used two families of instances, which turned out to test the methods in very different regimes.
 
-The comparison shows that neither approach dominates the other. On the scalable family, CPLEX finds and proves the optimum in times comparable to those of GRASP, while the heuristics stay 3--7\% above it. On the hard family, the situation is reversed: CPLEX finds very good solutions but often cannot prove their optimality, whereas the heuristics reach solutions within 1\% of CPLEX in milliseconds (greedy and local search) or 30~seconds (GRASP), and sometimes exactly the same solution. Finally, on one instance with $400\,000$ periods, CPLEX found no feasible solution in 30 minutes, while the greedy algorithm found one in 22~seconds, provably within 2.3\% of the optimum. The exact method is thus the best choice when the LP relaxation is strong, and the meta-heuristics when it is not, or when a good solution is needed quickly.
+The comparison shows that neither approach dominates the other. On the scalable family, CPLEX finds and proves the optimum in times comparable to those of GRASP, while the heuristics stay 3-7\% above it. On the hard family, the situation is reversed: CPLEX finds very good solutions but often cannot prove their optimality, whereas the heuristics reach solutions within 1\% of CPLEX in milliseconds (greedy and local search) or 30~seconds (GRASP), and sometimes exactly the same solution. Finally, on one instance with $400\,000$ periods, CPLEX found no feasible solution in 30 minutes, while the greedy algorithm found one in 9~seconds, provably within 2.3\% of the optimum. The exact method is thus the best choice when the LP relaxation is strong, and the meta-heuristics when it is not, or when a good solution is needed quickly.
 
 Two directions could improve these results. On the scalable family, a local search with more global moves (for instance, relocating whole runs between distant parts of the horizon) could reduce the gap of the heuristics. Conversely, the methods could be combined: the GRASP solution could be given to CPLEX as an initial solution, which would have solved the instance where CPLEX found nothing, and would provide a good upper bound from the start.
 
