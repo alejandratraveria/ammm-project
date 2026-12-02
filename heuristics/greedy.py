@@ -169,13 +169,13 @@ def greedy(inst: Instance) -> Solution | None:
             if p > 0:
                 e = cumE[b] - eb
                 items.append((-(p/e) if e > 0 else -INF, k))
-            if items:
-                if len(items) > 1:
-                    items.sort()
-                base = a*W
-                cnt[a] = len(items)
-                ordk[base:base+len(items)] = array('H', [it[1] for it in items])
-                main.append((items[0][0], base))
+        if items:
+            if len(items) > 1:
+                items.sort()
+            base = a*W
+            cnt[a] = len(items)
+            ordk[base:base+len(items)] = array('H', [it[1] for it in items])
+            main.append((items[0][0], base))
     heapq.heapify(main)
 
     # redo: holds candidates that were re-evaluated (new P/E) and put back with code = a*W +k, not a*W+i
