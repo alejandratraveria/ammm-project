@@ -1,5 +1,5 @@
 # Machine ON/OFF Scheduling
-Group: Nuria Rodríguez Pardo, Sarah Marcos, Alejandra Traveria Martí
+Group: Núria Rodríguez Pardo, Sarah Marcos Garcés, Alejandra Traveria Martí.
 AMMM Course Project, MIRI - FIB, 2026/2027 Q1
 
 ## Problem
@@ -131,12 +131,18 @@ python3 heuristics/run_cplex.py instances/gen_N*_k10.dat --csv results/cplex_har
 `instance, N, L, U, T, status, optimal, objective, gap, cplex_time, ticks, wall_time, checker_ok`.
 Use `--oplrun <path>` if `oplrun` is not in the PATH.
 
-Machine: <CPU>, 18 GB RAM, CPLEX 22.2, Python 3.x.
+Machine: Apple MacBook Pro, M3 Pro (11 cores), 18 GB RAM, CPLEX 22.2, Python 3.13.1.
 
 ### Experiments - heuristics
 
-**Tuning of α** (see `docs/report`, Section 6):
+**Tuning of α** (see `docs/report`, Section 6). The tuning set has 5 instances per family
+with N = 2000 and seeds 101-105, disjoint from the test set:
 ```
+mkdir -p instances/tuning
+for S in 101 102 103 104 105; do
+  python3 heuristics/generator.py 2000 --seed $S -o instances/tuning/tune_N2000_s${S}_ind.dat
+  python3 heuristics/generator.py 2000 --seed $S --strong 10 -o instances/tuning/tune_N2000_s${S}_k10.dat
+done
 python3 heuristics/tune_alpha.py instances/tuning/*.dat --time 30 --csv results/tuning_alpha.csv
 ```
 
