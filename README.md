@@ -6,18 +6,19 @@ AMMM Course Project, MIRI - FIB, 2026/2027 Q1
 A machine is scheduled over N periods. Each ON run must last between L and U
 consecutive periods. The machine is OFF before period 1 and after period N.
 Minimise total energy Σ E_i subject to total profit Σ P_i ≥ T.
-Full formulation: [docs/model.md](docs/model.md).
+Full formulation: see the report, Section 2.
 
 ## Repository structure
 ```
 opl/                 ILP model (project.mod) and original template
-heuristics/          Python code: parser, solution, greedy, local search, GRASP
-instances/           .dat files (given + generated)
+heuristics/          Python code: algorithms, instance generator and experiment scripts
+scripts/             plots.py (figures of the report)
+instances/           .dat files (given + generated, tuning set in instances/tuning/)
 solutions/
   reference/         reference solutions given with the statement
   cplex/ greedy/ ls/ grasp/   our solutions
-results/             experiment CSVs and plots
-docs/                model and notes
+  tuning/            GRASP solutions of the α tuning
+results/             experiment CSVs
 checker.py           official checker
 ```
 
@@ -137,7 +138,7 @@ Machine: Apple MacBook Pro, M3 Pro (11 cores), 18 GB RAM, CPLEX 22.2, Python 3.1
 
 ### Experiments - heuristics
 
-**Tuning of α** (see `docs/report`, Section 6). The tuning set has 5 instances per family
+**Tuning of α** (see the report, Section 6). The tuning set has 5 instances per family
 with N = 2000 and seeds 101-105, disjoint from the test set:
 ```
 mkdir -p instances/tuning
