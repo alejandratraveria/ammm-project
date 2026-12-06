@@ -4,7 +4,7 @@ AMMM Course Project, MIRI - FIB, 2026/2027 Q1
 
 ## Problem
 A machine is scheduled over N periods. Each ON run must last between L and U
-consecutive periods; the machine is OFF before period 1 and after period N.
+consecutive periods. The machine is OFF before period 1 and after period N.
 Minimise total energy Σ E_i subject to total profit Σ P_i ≥ T.
 Full formulation: [docs/model.md](docs/model.md).
 
@@ -48,48 +48,50 @@ CPLEX settings (first `execute` block of `project.mod`):
 
 ### Heuristics
 
+```
 python3 heuristics/main.py <instance.dat> --algo {greedy,ls,grasp} [--strategy {first,best}] [--alpha A] [--time S] [--seed K] -o <out.sol>
+```
 
 
 #### Command-line options
 
 | Option | Values | Description |
 |---|---|---|
-| ⁠ instance ⁠ | ⁠ .dat ⁠ path | Instance to solve. |
-| ⁠ --algo ⁠ | ⁠ greedy ⁠, ⁠ ls ⁠, ⁠ grasp ⁠ | Required. Selects the constructive heuristic, constructive heuristic plus local search, or GRASP. |
-| ⁠ --strategy ⁠ | ⁠ first ⁠, ⁠ best ⁠ | Local-search candidate policy. Default: ⁠ best ⁠. Ignored by ⁠ greedy ⁠. |
-| ⁠ --alpha ⁠ | float in ⁠ \[0, 1] ⁠ | GRASP restricted-candidate-list parameter. Default: ⁠ 0.01 ⁠. |
-| ⁠ --time ⁠ | seconds | Time limit passed to local search in ⁠ ls ⁠ mode or to the complete GRASP search. Default: ⁠ None ⁠; GRASP uses 60 seconds. |
-| ⁠ --seed ⁠ | integer | Seed used by GRASP's random generator. Default: ⁠ 0 ⁠. |
-| ⁠ -o ⁠, ⁠ --output ⁠ | ⁠ .sol ⁠ path | Required output file. Parent directories are created automatically. |
+| `instance` | `.dat` path | Instance to solve. |
+| `--algo` | `greedy`, `ls`, `grasp` | Required. Selects the constructive heuristic, constructive heuristic plus local search, or GRASP. |
+| `--strategy` | `first`, `best` | Local-search candidate policy. Default: `best`. Ignored by `greedy`. |
+| `--alpha` | float in `[0, 1]` | GRASP restricted-candidate-list parameter. Default: `0.01`. |
+| `--time` | seconds | Time limit passed to local search in `ls` mode or to the complete GRASP search. Default: `None` (GRASP uses 60 seconds). |
+| `--seed` | integer | Seed used by GRASP's random generator. Default: `0`. |
+| `-o`, `--output` | `.sol` path | Required output file. Parent directories are created automatically. |
 
 
-Main.py exits with:
-•⁠  ⁠⁠ 0 ⁠: the solution is feasible;
-•⁠  ⁠⁠ 1 ⁠: the algorithm returned a structurally invalid or profit-deficient solution;
-•⁠  ⁠⁠ 2 ⁠: the instance is infeasible (no schedule can reach ⁠ T ⁠) or ⁠ T ⁠ cannot be reached.
+`main.py` exits with:
+- `0`: the solution is feasible.
+- `1`: the algorithm returned a structurally invalid or profit-deficient solution.
+- `2`: the instance is infeasible (no schedule can reach `T`) or `T` cannot be reached.
 
 #### Greedy constructive heuristic
 
 [heuristics/greedy.py](heuristics/greedy.py) constructs a feasible schedule by adding one ON run at a time. At each step it prefers the run with the largest ratio
-⁠ min(run profit, remaining target profit) / run energy ⁠. A run is considered only if it does not overlap or touch an existing run and the remaining free periods can still provide enough profit to reach ⁠ T ⁠. The construction stops once the schedule reaches ⁠ T ⁠.
+`min(run profit, remaining target profit) / run energy`. A run is considered only if it does not overlap or touch an existing run and the remaining free periods can still provide enough profit to reach `T`. The construction stops once the schedule reaches `T`.
 
 Greedy is deterministic. For the same instance it always produces the same result.
 
 #### Local search
 
-[heuristics/local_search.py](heuristics/local_search.py) starts from the greedy solution and tries to reduce its total energy. It accepts only moves that strictly reduce energy and keep the schedule feasible, including profit of at least ⁠ T ⁠. A move may increase the schedule's profit.
+[heuristics/local_search.py](heuristics/local_search.py) starts from the greedy solution and tries to reduce its total energy. It accepts only moves that strictly reduce energy and keep the schedule feasible, including profit of at least `T`. A move may increase the schedule's profit.
 
 The search considers these neighborhoods in order:
 
 | Neighborhood | Move |
 |---|---|
-| ⁠ N1 ⁠ | Remove a run. |
-| ⁠ N2 ⁠ | Replace a run with another run that fits between its neighboring runs. This includes shrinking, extending, or shifting the run. |
-| ⁠ N3 ⁠ | Merge two consecutive runs into one run. |
-| ⁠ N4 ⁠ | Split a run by switching OFF a block of at least one period in its interior. |
+| `N1` | Remove a run. |
+| `N2` | Replace a run with another run that fits between its neighboring runs. This includes shrinking, extending, or shifting the run. |
+| `N3` | Merge two consecutive runs into one run. |
+| `N4` | Split a run by switching OFF a block of at least one period in its interior. |
 
-For each run, the search uses the first neighborhood (⁠ N1 ⁠ to ⁠ N4 ⁠) where it finds an improving move. ⁠ --strategy best ⁠ chooses the best improving move found within that neighborhood; ⁠ --strategy first ⁠ takes the first improving move found. The search ends when no improving move remains or when ⁠ --time ⁠ is reached. If the time limit is reached, it returns the feasible solution found so far.
+For each run, the search uses the first neighborhood (`N1` to `N4`) where it finds an improving move. `--strategy best` chooses the best improving move found within that neighborhood, and `--strategy first` takes the first improving move found. The search ends when no improving move remains or when `--time` is reached. If the time limit is reached, it returns the feasible solution found so far.
 
 Local search is deterministic for the same instance and strategy.
 
@@ -169,9 +171,9 @@ python3 checker.py instances/project.1.dat solutions/cplex/project.1.sol
 ```
 All solutions (CPLEX and heuristics) are checked with `checker.py`.
 
-## Code conventions (everyone, please follow)
+## Code conventions
 - **Periods are 1-based**: periods 1..N. `inst.P[i]` and `inst.E[i]` are
-  period i; index 0 is a dummy 0.
+  period i. Index 0 is a dummy 0.
 - **Instance** (`heuristics/instance.py`): `read_instance(path)`.
   `inst.run_profit(a, b)` and `inst.run_energy(a, b)` give a run's totals in O(1).
 - **Solution** (`heuristics/solution.py`): `Solution(inst, runs)` where `runs` is
@@ -183,13 +185,14 @@ All solutions (CPLEX and heuristics) are checked with `checker.py`.
      (stricter than the checker, which would accept `1 2` + `3 4`)
   4. total profit ≥ T
   Use `sol.check()` (returns None or the reason) / `sol.is_feasible()`.
-- Algorithms must **always keep run rules 1–3 satisfied**; profit ≥ T is reached
+- Algorithms must **always keep run rules 1–3 satisfied**. Profit ≥ T is reached
   by the constructive phase and preserved by local search.
-- Use `sol.copy()` before trying a move; never modify a solution you might keep.
+- Use `sol.copy()` before trying a move, and never modify a solution you might keep.
 - All randomness goes through a seed passed on the command line (reproducibility).
 
 ## Task split
 | Who | Task |
-| Alejandra Traveria Marti | shared code base, instance generator, CPLEX runs on large instances |
-| Sarah Marcos | greedy constructive + local search |
-| Nuria Rodriguez Pardo | GRASP + α tuning |
+|---|---|
+| Alejandra Traveria Martí | shared code base, ILP model, instance generator, CPLEX runs, experiments and figures |
+| Sarah Marcos Garcés | greedy constructive + local search |
+| Núria Rodríguez Pardo | GRASP + α tuning |
